@@ -25,7 +25,7 @@ flux build kustomization flux-system --dry-run --recursive \
 
 Check `kubectl config current-context`. Set `GITHUB_TOKEN` and set `SOPS_AGE_KEY_FILE` to the private identity matching the [cluster's Age recipient](../.sops.yaml).
 
-For a reproducible first installation, set `spec.images[].digest` in the Identity API, UI, migrations and relay Flux declarations to the digests of the tested releases. Check that all four rendered image references include `@sha256:`. Image automation maintains these fields after bootstrap.
+Before the first installation, set `images[].digest` to the tested release digest in the cluster `kustomization.yaml` for the Identity API, UI, migrations, and outbox relay. Check that all four rendered image references include `@sha256:`. Image automation maintains these fields after bootstrap.
 
 Create the Flux namespace and load the decryption key. Continue after both commands succeed.
 

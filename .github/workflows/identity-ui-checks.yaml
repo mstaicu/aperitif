@@ -1,0 +1,41 @@
+name: Identity UI / checks
+
+on:
+  pull_request:
+    paths:
+      - systems/identity/ui/**
+      - .github/workflows/identity-ui-*.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: systems/identity/ui
+
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 26.13.1
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build image
+        run: docker build .

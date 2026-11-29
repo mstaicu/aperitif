@@ -22,6 +22,8 @@ Identity authenticates a principal and records their account memberships. The UI
 
 - Machine access for unattended clients. [OAuth 2.0 client credentials](machines.md) · [Machine membership](machine-membership.md) · [Farm UAV example](../../docs/examples/automated-farm.md#uav-example)
 - Isolated development and promotion of tested releases. [Acceptance criteria](development-and-release.md)
+- [ ] Publish Identity’s event contracts for consumers in any language. Map each emitted NATS subject to a JSON Schema in `contracts/asyncapi.yaml`. Version the schemas and examples together under an `identity-contracts/v…` Git tag. Each schema covers the existing CloudEvents envelope and its `data`.
+  - Before retiring `@mstaicu/identity-contracts`, verify that the Node producer uses Ajv before writing an account snapshot to the outbox and that a Go consumer can validate the same `identity.snapshot.account.v1` message using the schema from the pinned release.
 
 ## References
 

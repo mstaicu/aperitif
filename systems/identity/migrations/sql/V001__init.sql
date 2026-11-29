@@ -111,3 +111,6 @@ CREATE TABLE outbox_messages (
     headers jsonb NOT NULL DEFAULT '{}'
         CHECK (jsonb_typeof(headers) = 'object')
 );
+
+CREATE INDEX account_memberships_principal_id_idx
+    ON account_memberships (principal_id);

@@ -6,7 +6,7 @@
     "start": "NODE_ENV=production node src/index.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run lint && npm run typecheck",
+    "test": "node --test \"test/**/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

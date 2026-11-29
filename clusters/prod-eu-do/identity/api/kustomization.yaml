@@ -8,6 +8,11 @@ resources:
   - database-secret.sops.yaml
   - jwt-signing-keys-secret.sops.yaml
 
+images:
+  - name: ghcr.io/mstaicu/identity-api
+    newTag: latest
+    digest: "" # {"$imagepolicy": "flux-system:identity-api:digest"}
+
 configMapGenerator:
   - name: api-config
     literals:
@@ -16,8 +21,6 @@ configMapGenerator:
 
 patches:
   - target:
-      group: networking.k8s.io
-      version: v1
       kind: Ingress
       name: api
     patch: |-

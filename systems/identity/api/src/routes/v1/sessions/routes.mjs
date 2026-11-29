@@ -1,8 +1,8 @@
 import { Type } from "@fastify/type-provider-typebox";
 import createError from "http-errors";
 import { SignJWT } from "jose";
+import { createHash } from "node:crypto";
 
-import { authenticateSession } from "../../../services/sessions/authenticate.mjs";
 import { revokeSession } from "../../../services/sessions/revoke.mjs";
 import { ErrorResponse } from "../../errors.mjs";
 import { AccessTokenResponse } from "./schemas.mjs";
@@ -57,10 +57,26 @@ export default async function sessionsRoutes(fastify, { pool, signingKey }) {
       },
     },
     async function (req, reply) {
-      const session = await authenticateSession(
-        { pool },
-        { authorization: req.headers.authorization },
+      const [scheme, token, extra] = (req.headers.authorization ?? "").split(
+        / +/,
       );
+      if (scheme.toLowerCase() !== "bearer" || !token || extra) {
+        throw new createError.Unauthorized();
+      }
+
+      const {
+        rows: [session],
+      } = await pool.query(
+        `
+          SELECT id, principal_id, expires_at
+          FROM sessions
+          WHERE token_hash = $1
+            AND expires_at > clock_timestamp()
+        `,
+        [createHash("sha256").update(token).digest()],
+      );
+
+      if (!session) throw new createError.Unauthorized();
 
       reply.header("Cache-Control", "no-store");
 

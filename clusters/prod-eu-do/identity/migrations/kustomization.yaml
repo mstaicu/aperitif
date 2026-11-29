@@ -6,3 +6,17 @@ namespace: identity
 resources:
   - ../../../../systems/identity/migrations/kustomize/overlays/production
   - database-secret.sops.yaml
+
+images:
+  - name: ghcr.io/mstaicu/identity-migrations
+    newTag: latest
+    digest: "" # {"$imagepolicy": "flux-system:identity-migrations:digest"}
+
+patches:
+  - patch: |-
+      apiVersion: batch/v1
+      kind: Job
+      metadata:
+        name: migrations
+        annotations:
+          kustomize.toolkit.fluxcd.io/force: enabled

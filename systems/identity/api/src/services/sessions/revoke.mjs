@@ -23,19 +23,10 @@ export const revokeSession = async ({ pool }, { session_token }) => {
       rows: [session],
     } = await client.query(
       `
-        WITH locked AS MATERIALIZED (
-          SELECT sessions.id
-          FROM sessions
-          JOIN principals ON principals.id = sessions.principal_id
-          WHERE token_hash = $1
-          FOR NO KEY UPDATE OF principals
-        ), mutation AS MATERIALIZED (
-          SELECT id, clock_timestamp() AS occurred_at FROM locked
-        )
-        DELETE FROM sessions USING mutation
-        WHERE sessions.id = mutation.id
-          AND sessions.expires_at > mutation.occurred_at
-        RETURNING sessions.id, sessions.principal_id, mutation.occurred_at
+        DELETE FROM sessions
+        WHERE token_hash = $1
+          AND expires_at > clock_timestamp()
+        RETURNING id, principal_id, clock_timestamp() AS occurred_at
       `,
       [tokenHash],
     );

@@ -19,7 +19,7 @@ export default async function v1(fastify, { jwks, origin, pool, signingKey }) {
     openapi: {
       components: {
         securitySchemes: {
-          bearerAuth: {
+          accessTokenAuth: {
             bearerFormat: "JWT",
             description:
               "Access token carried in the Authorization header as Bearer <token>.",

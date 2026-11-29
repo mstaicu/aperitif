@@ -19,10 +19,6 @@ spec:
   dependsOn:
     - name: identity-migrations
     - name: nats
-  images:
-    - name: ghcr.io/mstaicu/outbox-relay
-      newTag: latest
-      digest: "" # {"$imagepolicy": "flux-system:identity-outbox-relay:digest"}
   wait: true
   timeout: 5m
 

@@ -3,7 +3,7 @@
 KUBECTL ?= kubectl
 
 up:
-	$(KUBECTL) apply -f namespace.yaml
+	$(KUBECTL) create namespace identity --dry-run=client -o yaml | $(KUBECTL) apply -f -
 	$(KUBECTL) apply -k postgres/kustomize/overlays/local
 	$(KUBECTL) rollout status --namespace=identity deployment/postgres --timeout=300s
 
@@ -15,4 +15,4 @@ up:
 	$(KUBECTL) wait --namespace=identity --for=condition=complete --timeout=300s job/migrations
 
 down:
-	$(KUBECTL) delete --ignore-not-found -f namespace.yaml
+	$(KUBECTL) delete namespace identity --ignore-not-found

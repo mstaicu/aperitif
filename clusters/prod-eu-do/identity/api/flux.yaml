@@ -18,10 +18,6 @@ spec:
       name: sops-age
   dependsOn:
     - name: identity-migrations
-  images:
-    - name: ghcr.io/mstaicu/identity-api
-      newTag: latest
-      digest: "" # {"$imagepolicy": "flux-system:identity-api:digest"}
   wait: true
   timeout: 5m
 

@@ -1,0 +1,20 @@
+name: Platform outbox relay / checks
+
+on:
+  pull_request:
+    paths:
+      - systems/platform/outbox-relay/**
+      - .github/workflows/platform-outbox-relay-*.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Build
+        uses: docker/build-push-action@v7.3.0
+        with:
+          context: "{{defaultContext}}:systems/platform/outbox-relay"

@@ -6,3 +6,8 @@ namespace: identity
 resources:
   - ../../../../systems/identity/outbox-relay/kustomize/overlays/production
   - database-secret.sops.yaml
+
+images:
+  - name: ghcr.io/mstaicu/outbox-relay
+    newTag: latest
+    digest: "" # {"$imagepolicy": "flux-system:identity-outbox-relay:digest"}

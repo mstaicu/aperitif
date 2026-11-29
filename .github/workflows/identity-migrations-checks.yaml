@@ -1,0 +1,39 @@
+name: Identity migrations / checks
+
+on:
+  pull_request:
+    paths:
+      - systems/identity/migrations/**
+      - .github/workflows/identity-migrations-*.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: systems/identity/migrations
+
+    services:
+      postgres:
+        image: postgres:19.0
+        env:
+          POSTGRES_DB: identity
+          POSTGRES_PASSWORD: postgres
+
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: docker build -t identity-migrations:ci .
+
+      - name: Migrate
+        run: >-
+          docker run --rm --network "${{ job.services.postgres.network }}"
+          -e FLYWAY_CONNECT_RETRIES=5
+          -e 'FLYWAY_URL=jdbc:postgresql://postgres:5432/identity?user=postgres&password=postgres'
+          identity-migrations:ci

@@ -1,6 +1,5 @@
 import createError from "http-errors";
 import { jwtVerify } from "jose";
-import { createHash } from "node:crypto";
 
 /**
  * @param {{ jwks: import("jose").JWTVerifyGetKey, pool: import("pg").Pool | import("pg").PoolClient }} resources
@@ -44,36 +43,4 @@ export async function authenticateAccessToken(
   }
 
   return /** @type {{ id: string, principal_id: string }} */ (session);
-}
-
-/**
- * @param {{ pool: import("pg").Pool }} resources
- * @param {{ authorization?: string }} args
- */
-export async function authenticateSession({ pool }, { authorization }) {
-  const [scheme, token, extra] = (authorization ?? "").split(/ +/);
-
-  if (scheme.toLowerCase() !== "bearer" || !token || extra) {
-    throw new createError.Unauthorized();
-  }
-
-  const {
-    rows: [session],
-  } = await pool.query(
-    `
-      SELECT id,
-        principal_id,
-        expires_at
-      FROM sessions
-      WHERE token_hash = $1
-        AND expires_at > clock_timestamp()
-    `,
-    [createHash("sha256").update(token).digest()],
-  );
-
-  if (!session) {
-    throw new createError.Unauthorized();
-  }
-
-  return session;
 }

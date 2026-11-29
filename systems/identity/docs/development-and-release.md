@@ -9,4 +9,4 @@
 | A release candidate passes end-to-end checks | Staging selects the tested source revision and image digests, including the relay version used for that run. |
 | A candidate fails or an operator rolls back | The previous working release can stay selected. Automation cannot immediately reselect the rejected version. |
 
-The current entry points are the [development procedure](run-locally.md) and [Identity publication workflow](../../../.github/workflows/identity-publish.yaml). The choice of a different local runner or a coordinated staging release remains open.
+See the [development procedure](run-locally.md) and [migration image publisher](../../../.github/workflows/identity-migrations-publish.yaml). The choice of a different local runner or a coordinated staging release remains open.

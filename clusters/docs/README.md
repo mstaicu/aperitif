@@ -23,5 +23,5 @@ A cluster selects which workloads run there and supplies their installation-spec
 
 ## References
 
-- [Cluster inventory](../prod-eu-do/kustomization.yaml) · [Identity inventory](../prod-eu-do/identity/kustomization.yaml) · [UI declaration with hostname](../prod-eu-do/identity/ui/flux.yaml) · [API installation overlay](../prod-eu-do/identity/api/kustomization.yaml)
+- [Cluster inventory](../prod-eu-do/kustomization.yaml) · [Identity inventory](../prod-eu-do/identity/kustomization.yaml) · [UI installation with hostname](../prod-eu-do/identity/ui/kustomization.yaml) · [API installation overlay](../prod-eu-do/identity/api/kustomization.yaml)
 - [Bootstrap prod-eu-do](../prod-eu-do/docs/README.md)
