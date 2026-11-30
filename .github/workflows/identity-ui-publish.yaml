@@ -1,4 +1,4 @@
-name: Identity UI / publish
+name: Identity UI image
 
 on:
   push:

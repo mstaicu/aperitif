@@ -1,4 +1,4 @@
-name: Identity API / checks
+name: Identity API
 
 on:
   pull_request:

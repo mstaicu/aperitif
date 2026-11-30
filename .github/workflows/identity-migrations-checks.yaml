@@ -1,4 +1,4 @@
-name: Identity migrations / checks
+name: Identity migrations
 
 on:
   pull_request:

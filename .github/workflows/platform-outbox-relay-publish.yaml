@@ -1,4 +1,4 @@
-name: Platform outbox relay / publish
+name: Platform outbox relay image
 
 on:
   push:

@@ -1,4 +1,4 @@
-name: Platform outbox relay / checks
+name: Platform outbox relay
 
 on:
   pull_request:

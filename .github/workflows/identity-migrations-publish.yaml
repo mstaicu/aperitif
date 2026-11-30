@@ -1,4 +1,4 @@
-name: Identity migrations / publish
+name: Identity migrations image
 
 on:
   push:

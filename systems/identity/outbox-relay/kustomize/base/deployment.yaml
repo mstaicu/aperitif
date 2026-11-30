@@ -28,6 +28,7 @@ spec:
                   key: DATABASE_URL
             - name: NATS_STREAMS_PATH
               value: /etc/outbox-relay/streams.json
+
           ports:
             - name: health
               containerPort: 3000

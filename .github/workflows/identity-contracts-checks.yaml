@@ -1,4 +1,4 @@
-name: Identity contracts / checks
+name: Identity contracts
 
 on:
   pull_request:
