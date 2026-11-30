@@ -5,32 +5,13 @@ info:
   description: |
     Identity publishes structured CloudEvents on NATS. Files in examples/ are named for their CloudEvent type.
 
-    To rebuild account and membership projections from retained history, start a new JetStream consumer
-    on IDENTITY_SNAPSHOTS with DeliverAll and filter for identity.snapshot.account.v1 and identity.snapshot.membership.v1.
-    LastPerSubject returns only one snapshot per subject because all resources of a kind share that subject.
-    Insert each missing resource by data.id. Update it only when data.version is greater than its stored
-    revision. Acknowledge after committing the projection.
+    To rebuild a membership projection from retained history, start a new JetStream consumer on
+    IDENTITY_SNAPSHOTS with DeliverAll and filter for identity.snapshot.membership.v1.
+    All memberships share that subject. Insert each missing membership by data.id and update it
+    only when data.version is greater than the stored revision. Acknowledge after commit.
 defaultContentType: application/cloudevents+json
 
 channels:
-  accountCreatedV1:
-    address: identity.event.account.created.v1
-    messages:
-      accountCreatedV1:
-        summary: Identity created the account and its initial owner membership.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.account.created.v1.schema.json"
-  accountSnapshotV1:
-    address: identity.snapshot.account.v1
-    messages:
-      accountSnapshotV1:
-        summary: Complete account state. Apply only newer revisions for the same account.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.account.snapshot.v1.schema.json"
   credentialAddedV1:
     address: identity.event.credential.added.v1
     messages:
@@ -40,15 +21,6 @@ channels:
           schemaFormat: application/schema+json;version=draft-07
           schema:
             $ref: "./schemas/identity.credential.added.v1.schema.json"
-  membershipCreatedV1:
-    address: identity.event.membership.created.v1
-    messages:
-      membershipCreatedV1:
-        summary: A principal joined an account with the given initial roles.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.membership.created.v1.schema.json"
   membershipSnapshotV1:
     address: identity.snapshot.membership.v1
     messages:
@@ -87,22 +59,10 @@ channels:
             $ref: "./schemas/identity.session.revoked.v1.schema.json"
 
 operations:
-  sendAccountCreatedV1:
-    action: send
-    channel:
-      $ref: "#/channels/accountCreatedV1"
-  sendAccountSnapshotV1:
-    action: send
-    channel:
-      $ref: "#/channels/accountSnapshotV1"
   sendCredentialAddedV1:
     action: send
     channel:
       $ref: "#/channels/credentialAddedV1"
-  sendMembershipCreatedV1:
-    action: send
-    channel:
-      $ref: "#/channels/membershipCreatedV1"
   sendMembershipSnapshotV1:
     action: send
     channel:

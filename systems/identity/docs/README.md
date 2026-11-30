@@ -7,7 +7,7 @@ Identity authenticates a principal and records their account memberships. The UI
 - Registration creates the principal, first passkey, and session together. Authentication with that passkey starts a separate session for the same principal. Each ceremony needs a fresh challenge.
 - A live session can mint an access token for up to five minutes, bounded by session expiry. Logout revokes that session. Identity checks the live session when accepting its access tokens.
 - Account creation is explicit. The creator becomes an `account.owner` in the same transaction. The account list shows only the caller's memberships.
-- Identity publishes generic membership. Permissions such as who may dispatch a vehicle belong to the product.
+- Account creation publishes one membership snapshot with the account ID, principal ID, and roles. Each product authorizes operations against its local membership projection.
 
 ## Examples
 
@@ -20,7 +20,7 @@ Identity authenticates a principal and records their account memberships. The UI
 
 ## Message contracts
 
-Identity validates messages with Ajv before writing them to the outbox. Consumers can use a JSON Schema validator in their own language. A Go subscriber has validated all eight message types from the released schemas. [Catalog and replay instructions](../contracts/asyncapi.yaml) · [Example messages](../contracts/examples/)
+Identity validates messages with Ajv before writing them to the outbox. Consumers can use a JSON Schema validator in their own language. [Catalog and replay instructions](../contracts/asyncapi.yaml) · [Example messages](../contracts/examples/)
 
 To publish, bump `version` in `contracts/package.json` and `info.version` in the catalog together. Merging the manifest change to `master` publishes the package tarball under `identity-contracts/v<version>`. Consumers pin that release asset.
 

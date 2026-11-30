@@ -19,7 +19,7 @@
         "account_id": {
           "type": "string",
           "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
-          "description": "Account referenced by this relationship; its snapshot can arrive independently."
+          "description": "Account to which the principal belongs."
         },
         "created_at": {
           "type": "string",
