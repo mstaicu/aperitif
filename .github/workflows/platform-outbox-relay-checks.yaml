@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGE: outbox-relay:ci
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -18,3 +21,16 @@ jobs:
         uses: docker/build-push-action@v7.3.0
         with:
           context: "{{defaultContext}}:systems/platform/outbox-relay"
+          load: true
+          tags: ${{ env.IMAGE }}
+
+      - name: Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 1
