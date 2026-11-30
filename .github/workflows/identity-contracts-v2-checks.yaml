@@ -1,0 +1,56 @@
+name: Identity contracts v2 / checks
+
+on:
+  pull_request:
+    paths:
+      - systems/identity/contracts-v2/**
+      - .github/workflows/identity-contracts-v2-checks.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: systems/identity/contracts-v2
+
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 26.13.1
+
+      - name: Install validators
+        run: npm install --global --ignore-scripts @asyncapi/cli@6.3.1 ajv-cli@5.0.0 ajv-formats@3.0.1
+
+      - name: Pack
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+
+      - name: Install package
+        run: npm install --prefix "$RUNNER_TEMP/consumer" "$RUNNER_TEMP"/mstaicu-identity-contracts-v2-*.tgz
+
+      - name: Validate catalog
+        working-directory: ${{ runner.temp }}/consumer/node_modules/@mstaicu/identity-contracts-v2
+        run: asyncapi validate asyncapi.yaml
+
+      - name: Check version
+        working-directory: ${{ runner.temp }}/consumer/node_modules/@mstaicu/identity-contracts-v2
+        run: |
+          ruby -rjson -ryaml -e '
+            package = JSON.parse(File.read("package.json")).fetch("version")
+            catalog = YAML.load_file("asyncapi.yaml").fetch("info").fetch("version")
+            abort "Package version #{package} differs from catalog version #{catalog}" unless package == catalog
+          '
+
+      - name: Validate examples
+        working-directory: ${{ runner.temp }}/consumer/node_modules/@mstaicu/identity-contracts-v2
+        run: |
+          for schema in schemas/*.schema.json; do
+            name=$(basename "$schema" .schema.json)
+            ajv validate -c ajv-formats -s "$schema" -d "examples/$name.json"
+          done

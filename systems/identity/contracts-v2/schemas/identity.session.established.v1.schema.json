@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "identity.session.established.v1",
+  "description": "One new session established, including the initial session after registration. Access-token minting and step-up proof do not establish sessions. The meaning aligns with CAEP Session Established; this local CloudEvents contract is not the CAEP wire protocol.",
+  "type": "object",
+  "required": ["data", "id", "source", "specversion", "time", "type"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": ["principal_id", "session_id"],
+      "properties": {
+        "principal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Affected authentication principal, not necessarily a unique human. Global facts do not imply an account attribution."
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Opaque session record reference. Never a session token, token hash or proof of authority."
+        }
+      },
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "Fact identity persisted once in the source outbox. Retries preserve it and its payload; deduplicate by (source,id)."
+    },
+    "source": {
+      "type": "string",
+      "const": "/domains/identity",
+      "description": "Logical source within this platform deployment, not an authenticated publisher identity or query URL."
+    },
+    "specversion": { "type": "string", "const": "1.0" },
+    "time": {
+      "type": "string",
+      "description": "Time Identity created the session, serialized in UTC with millisecond precision. Retries preserve this value.",
+      "format": "date-time"
+    },
+    "type": {
+      "type": "string",
+      "const": "identity.session.established.v1",
+      "description": "Versioned fact meaning and payload contract, separate from CloudEvents specversion and resource revision."
+    }
+  },
+  "additionalProperties": false
+}

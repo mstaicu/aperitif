@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "identity.account.snapshot.v1",
+  "description": "Complete account state at a resource revision. Consumers apply a snapshot when its revision is newer than their stored revision for this account.",
+  "type": "object",
+  "required": ["data", "id", "source", "specversion", "type"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": ["created_at", "id", "name", "version"],
+      "properties": {
+        "created_at": {
+          "type": "string",
+          "description": "Source account creation timestamp; unchanged by updates. Not snapshot publication time or proof of a newly created account.",
+          "format": "date-time"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Account identity and cross-domain attribution key."
+        },
+        "name": {
+          "type": "string",
+          "description": "Current display name; mutable and potentially identifying. Excluded from account-created events.",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "description": "Positive account revision; compare only revisions of the same account.",
+          "maximum": 9007199254740991,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "Snapshot message identity, separate from resource identity and revision."
+    },
+    "source": { "type": "string", "const": "/domains/identity" },
+    "specversion": { "type": "string", "const": "1.0" },
+    "type": { "type": "string", "const": "identity.account.snapshot.v1" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "identity.membership.snapshot.v1",
+  "description": "Complete exported current membership and roles at a resource revision. No active/deleted state is implemented.",
+  "type": "object",
+  "required": ["data", "id", "source", "specversion", "type"],
+  "properties": {
+    "data": {
+      "type": "object",
+      "required": [
+        "account_id",
+        "created_at",
+        "id",
+        "principal_id",
+        "roles",
+        "version"
+      ],
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Account referenced by this relationship; its snapshot can arrive independently."
+        },
+        "created_at": {
+          "type": "string",
+          "description": "Source membership creation timestamp; unchanged by updates. Not message occurrence/publication time.",
+          "format": "date-time"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Membership resource identity, independent of account and principal IDs."
+        },
+        "principal_id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+          "description": "Principal identity in this relationship, opaque to consumers."
+        },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Unordered current Identity roles, not historical grants or Product-domain entitlements.",
+          "uniqueItems": true
+        },
+        "version": {
+          "type": "integer",
+          "description": "Positive membership revision; compare only revisions of the same membership.",
+          "maximum": 9007199254740991,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "Snapshot message identity, separate from resource identity and revision."
+    },
+    "source": { "type": "string", "const": "/domains/identity" },
+    "specversion": { "type": "string", "const": "1.0" },
+    "type": { "type": "string", "const": "identity.membership.snapshot.v1" }
+  },
+  "additionalProperties": false
+}

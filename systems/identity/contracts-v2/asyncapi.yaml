@@ -1,0 +1,114 @@
+asyncapi: 3.1.0
+info:
+  title: Identity
+  version: 2.0.0-alpha.1
+  description: Identity publishes structured CloudEvents on NATS. Each example in examples/ is named for its CloudEvent type.
+defaultContentType: application/cloudevents+json
+
+channels:
+  accountCreatedV1:
+    address: identity.event.account.created.v1
+    messages:
+      accountCreatedV1:
+        summary: Identity created the account and its initial owner membership.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.account.created.v1.schema.json"
+  accountSnapshotV1:
+    address: identity.snapshot.account.v1
+    messages:
+      accountSnapshotV1:
+        summary: Complete account state. Apply only newer revisions for the same account.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.account.snapshot.v1.schema.json"
+  credentialAddedV1:
+    address: identity.event.credential.added.v1
+    messages:
+      credentialAddedV1:
+        summary: Identity recorded a verified passkey for the principal.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.credential.added.v1.schema.json"
+  membershipCreatedV1:
+    address: identity.event.membership.created.v1
+    messages:
+      membershipCreatedV1:
+        summary: A principal joined an account with the given initial roles.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.membership.created.v1.schema.json"
+  membershipSnapshotV1:
+    address: identity.snapshot.membership.v1
+    messages:
+      membershipSnapshotV1:
+        summary: Complete membership and roles. Apply only newer revisions for the same membership.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.membership.snapshot.v1.schema.json"
+  principalRegisteredV1:
+    address: identity.event.principal.registered.v1
+    messages:
+      principalRegisteredV1:
+        summary: Identity created the principal after verifying their first passkey.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.principal.registered.v1.schema.json"
+  sessionEstablishedV1:
+    address: identity.event.session.established.v1
+    messages:
+      sessionEstablishedV1:
+        summary: Identity started a session for the principal.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.session.established.v1.schema.json"
+  sessionRevokedV1:
+    address: identity.event.session.revoked.v1
+    messages:
+      sessionRevokedV1:
+        summary: Identity explicitly revoked an unexpired session.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.session.revoked.v1.schema.json"
+
+operations:
+  sendAccountCreatedV1:
+    action: send
+    channel:
+      $ref: "#/channels/accountCreatedV1"
+  sendAccountSnapshotV1:
+    action: send
+    channel:
+      $ref: "#/channels/accountSnapshotV1"
+  sendCredentialAddedV1:
+    action: send
+    channel:
+      $ref: "#/channels/credentialAddedV1"
+  sendMembershipCreatedV1:
+    action: send
+    channel:
+      $ref: "#/channels/membershipCreatedV1"
+  sendMembershipSnapshotV1:
+    action: send
+    channel:
+      $ref: "#/channels/membershipSnapshotV1"
+  sendPrincipalRegisteredV1:
+    action: send
+    channel:
+      $ref: "#/channels/principalRegisteredV1"
+  sendSessionEstablishedV1:
+    action: send
+    channel:
+      $ref: "#/channels/sessionEstablishedV1"
+  sendSessionRevokedV1:
+    action: send
+    channel:
+      $ref: "#/channels/sessionRevokedV1"
