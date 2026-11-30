@@ -1,4 +1,4 @@
-import sessionEstablishedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.session.established.v1.schema.json" with { type: "json" };
+import sessionEstablishedSchema from "@mstaicu/identity-contracts/schemas/identity.session.established.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { Ajv } from "ajv";
 import formats from "ajv-formats";

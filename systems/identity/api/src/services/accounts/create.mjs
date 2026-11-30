@@ -1,7 +1,7 @@
-import accountCreatedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.account.created.v1.schema.json" with { type: "json" };
-import accountSnapshotSchema from "@mstaicu/identity-contracts-v2/schemas/identity.account.snapshot.v1.schema.json" with { type: "json" };
-import membershipCreatedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.membership.created.v1.schema.json" with { type: "json" };
-import membershipSnapshotSchema from "@mstaicu/identity-contracts-v2/schemas/identity.membership.snapshot.v1.schema.json" with { type: "json" };
+import accountCreatedSchema from "@mstaicu/identity-contracts/schemas/identity.account.created.v1.schema.json" with { type: "json" };
+import accountSnapshotSchema from "@mstaicu/identity-contracts/schemas/identity.account.snapshot.v1.schema.json" with { type: "json" };
+import membershipCreatedSchema from "@mstaicu/identity-contracts/schemas/identity.membership.created.v1.schema.json" with { type: "json" };
+import membershipSnapshotSchema from "@mstaicu/identity-contracts/schemas/identity.membership.snapshot.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { Ajv } from "ajv";
 import formats from "ajv-formats";

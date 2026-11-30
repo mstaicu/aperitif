@@ -1,4 +1,4 @@
-import sessionRevokedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.session.revoked.v1.schema.json" with { type: "json" };
+import sessionRevokedSchema from "@mstaicu/identity-contracts/schemas/identity.session.revoked.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { Ajv } from "ajv";
 import formats from "ajv-formats";

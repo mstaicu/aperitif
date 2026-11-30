@@ -1,5 +1,5 @@
-import credentialAddedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.credential.added.v1.schema.json" with { type: "json" };
-import principalRegisteredSchema from "@mstaicu/identity-contracts-v2/schemas/identity.principal.registered.v1.schema.json" with { type: "json" };
+import credentialAddedSchema from "@mstaicu/identity-contracts/schemas/identity.credential.added.v1.schema.json" with { type: "json" };
+import principalRegisteredSchema from "@mstaicu/identity-contracts/schemas/identity.principal.registered.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
