@@ -9,4 +9,4 @@
 | A consumer receives a duplicate creation event | Count the fact once using its source and event ID. |
 | A consumer receives an older membership snapshot | Keep the newer roles and version. |
 
-Follow the [account transaction](../../identity/api/src/services/accounts/create.mjs), [message examples](../../identity/contracts-v2/examples/), and [relay](../../platform/outbox-relay/src/relay.mjs).
+Follow the [account transaction](../../identity/api/src/services/accounts/create.mjs), [message examples](../../identity/contracts/examples/), and [relay](../../platform/outbox-relay/src/relay.mjs).

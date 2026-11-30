@@ -28,4 +28,4 @@ The [account creation walkthrough](examples/account-creation.md) follows a shipp
 
 ## References
 
-- [Identity source packages and manifests](../identity/) · [Account-created v1 schema](../identity/contracts-v2/schemas/identity.account.created.v1.schema.json) · [Install a workload](../../clusters/docs/README.md)
+- [Identity source packages and manifests](../identity/) · [Account-created v1 schema](../identity/contracts/schemas/identity.account.created.v1.schema.json) · [Install a workload](../../clusters/docs/README.md)

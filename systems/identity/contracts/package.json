@@ -1,41 +1,9 @@
 {
   "name": "@mstaicu/identity-contracts",
-  "version": "0.9.0",
-  "type": "module",
-  "exports": {
-    "types": "./types/index.d.mts",
-    "import": "./src/index.mjs"
-  },
-  "scripts": {
-    "build": "rm -rf types && tsc -p jsconfig.json",
-    "prepack": "npm run build",
-    "lint": "eslint .",
-    "test": "node --test"
-  },
+  "version": "2.0.0-alpha.1",
   "files": [
-    "src",
-    "examples",
-    "types"
-  ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "dependencies": {
-    "typebox": "1.4.7"
-  },
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.10",
-    "@types/punycode": "^2.1.4",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-perfectionist": "^5.14.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.14.0",
-    "prettier": "^3.10.1",
-    "typescript": "^7.0.2"
-  },
-  "overrides": {
-    "minimatch@>=7 <11": "11.0.9"
-  }
+    "asyncapi.yaml",
+    "schemas/*.schema.json",
+    "examples/*.json"
+  ]
 }

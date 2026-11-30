@@ -20,9 +20,9 @@ Identity authenticates a principal and records their account memberships. The UI
 
 ## Message contracts
 
-Identity validates messages with Ajv before writing them to the outbox. Consumers can use a JSON Schema validator in their own language. A Go subscriber has validated all eight message types from the released schemas. [Catalog and replay instructions](../contracts-v2/asyncapi.yaml) · [Example messages](../contracts-v2/examples/)
+Identity validates messages with Ajv before writing them to the outbox. Consumers can use a JSON Schema validator in their own language. A Go subscriber has validated all eight message types from the released schemas. [Catalog and replay instructions](../contracts/asyncapi.yaml) · [Example messages](../contracts/examples/)
 
-To publish, bump `version` in `contracts-v2/package.json` and `info.version` in the catalog together. Merging the manifest change to `master` publishes the package tarball under `identity-contracts/v<version>`. Consumers pin that release asset.
+To publish, bump `version` in `contracts/package.json` and `info.version` in the catalog together. Merging the manifest change to `master` publishes the package tarball under `identity-contracts/v<version>`. Consumers pin that release asset.
 
 Session-established messages written with `@mstaicu/identity-contracts@0.9.0` include `data.expires_at`. Replaying those messages against the current schema fails validation.
 

@@ -1,9 +1,0 @@
-{
-  "name": "@mstaicu/identity-contracts-v2",
-  "version": "2.0.0-alpha.1",
-  "files": [
-    "asyncapi.yaml",
-    "schemas/*.schema.json",
-    "examples/*.json"
-  ]
-}
