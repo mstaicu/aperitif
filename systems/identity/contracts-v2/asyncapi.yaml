@@ -2,7 +2,14 @@ asyncapi: 3.1.0
 info:
   title: Identity
   version: 2.0.0-alpha.1
-  description: Identity publishes structured CloudEvents on NATS. Each example in examples/ is named for its CloudEvent type.
+  description: |
+    Identity publishes structured CloudEvents on NATS. Files in examples/ are named for their CloudEvent type.
+
+    To rebuild account and membership projections from retained history, start a new JetStream consumer
+    on IDENTITY_SNAPSHOTS with DeliverAll and filter for identity.snapshot.account.v1 and identity.snapshot.membership.v1.
+    LastPerSubject returns only one snapshot per subject because all resources of a kind share that subject.
+    Insert each missing resource by data.id. Update it only when data.version is greater than its stored
+    revision. Acknowledge after committing the projection.
 defaultContentType: application/cloudevents+json
 
 channels:

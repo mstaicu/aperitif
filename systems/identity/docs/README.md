@@ -18,15 +18,21 @@ Identity authenticates a principal and records their account memberships. The UI
 
 **Open question.** Must the first product reject an issued access token immediately after logout? A product checking only signature and expiry may accept it until it expires.
 
+## Message contracts
+
+Identity validates messages with Ajv before writing them to the outbox. Consumers can use a JSON Schema validator in their own language. A Go subscriber has validated all eight message types from the released schemas. [Catalog and replay instructions](../contracts-v2/asyncapi.yaml) · [Example messages](../contracts-v2/examples/)
+
+To publish, bump `version` in `contracts-v2/package.json` and `info.version` in the catalog together. Merging the manifest change to `master` publishes the package tarball under `identity-contracts/v<version>`. Consumers pin that release asset.
+
+Session-established messages written with `@mstaicu/identity-contracts@0.9.0` include `data.expires_at`. Replaying those messages against the current schema fails validation.
+
 ## Proposed
 
 - Machine access for unattended clients. [OAuth 2.0 client credentials](machines.md) · [Machine membership](machine-membership.md) · [Farm UAV example](../../docs/examples/automated-farm.md#uav-example)
 - Isolated development and promotion of tested releases. [Acceptance criteria](development-and-release.md)
-- [ ] Publish Identity’s event contracts for consumers in any language. Map each emitted NATS subject to a JSON Schema in `contracts/asyncapi.yaml`. Version the schemas and examples together under an `identity-contracts/v…` Git tag. Each schema covers the existing CloudEvents envelope and its `data`.
-  - Before retiring `@mstaicu/identity-contracts`, verify that the Node producer uses Ajv before writing an account snapshot to the outbox and that a Go consumer can validate the same `identity.snapshot.account.v1` message using the schema from the pinned release.
 
 ## References
 
 - [HTTP routes and generated OpenAPI](../api/src/routes/v1/index.mjs) · [Session verification](../api/src/services/sessions/authenticate.mjs) · [Account creation and listing](../api/src/services/accounts/)
-- [Message contracts](../contracts/src/messages/) · [Browser scenarios](../ui/test/e2e/identity.spec.mjs)
+- [Browser scenarios](../ui/test/e2e/identity.spec.mjs)
 - [Run and test Identity locally](run-locally.md)

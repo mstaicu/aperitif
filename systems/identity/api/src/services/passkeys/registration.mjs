@@ -1,15 +1,18 @@
-import {
-  buildCredentialAddedV1,
-  buildPrincipalRegisteredV1,
-  CredentialAddedV1Subject,
-  PrincipalRegisteredV1Subject,
-} from "@mstaicu/identity-contracts";
+import credentialAddedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.credential.added.v1.schema.json" with { type: "json" };
+import principalRegisteredSchema from "@mstaicu/identity-contracts-v2/schemas/identity.principal.registered.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { verifyRegistrationResponse } from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
+import { Ajv } from "ajv";
+import formats from "ajv-formats";
 import createError from "http-errors";
+import { randomUUID } from "node:crypto";
 
 import { createSession } from "../sessions/create.mjs";
+
+const ajv = formats.default(new Ajv());
+const validateCredentialAdded = ajv.compile(credentialAddedSchema);
+const validatePrincipalRegistered = ajv.compile(principalRegisteredSchema);
 
 /**
  * Creates a principal, its first passkey and a session atomically.
@@ -102,15 +105,31 @@ export async function completePasskeyRegistration(
       throw new createError.UnprocessableEntity();
     }
 
-    const principalRegisteredEvent = buildPrincipalRegisteredV1({
+    const principalRegisteredEvent = {
       data: { principal_id: principal.id },
+      id: randomUUID(),
+      source: "/domains/identity",
+      specversion: "1.0",
       time: principal.created_at.toISOString(),
-    });
+      type: "identity.principal.registered.v1",
+    };
 
-    const credentialAddedEvent = buildCredentialAddedV1({
+    if (!validatePrincipalRegistered(principalRegisteredEvent)) {
+      throw new Error("INVALID_PRINCIPAL_REGISTERED_EVENT");
+    }
+
+    const credentialAddedEvent = {
       data: { credential_id: passkey.id, principal_id: principal.id },
+      id: randomUUID(),
+      source: "/domains/identity",
+      specversion: "1.0",
       time: passkey.created_at.toISOString(),
-    });
+      type: "identity.credential.added.v1",
+    };
+
+    if (!validateCredentialAdded(credentialAddedEvent)) {
+      throw new Error("INVALID_CREDENTIAL_ADDED_EVENT");
+    }
 
     const headers = { "Content-Type": "application/cloudevents+json" };
     propagation.inject(context.active(), headers);
@@ -124,11 +143,11 @@ export async function completePasskeyRegistration(
       `,
       [
         principalRegisteredEvent.id,
-        PrincipalRegisteredV1Subject,
+        "identity.event.principal.registered.v1",
         principalRegisteredEvent,
         headers,
         credentialAddedEvent.id,
-        CredentialAddedV1Subject,
+        "identity.event.credential.added.v1",
         credentialAddedEvent,
       ],
     );

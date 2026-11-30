@@ -9,7 +9,7 @@ Each business system owns a capability from its data to its release. Platform su
 - Scope customer-owned records and actions to the account. A caller from another account must be unable to read or change them.
 - Add a package, worker, broker, or contract when a use case needs it. A domain can start with one API and its deployment.
 - When publishing a business change, commit the change and its outbox entry together. Consumers must tolerate redelivery.
-- Keep one module per wire type in the domain's `contracts/src/messages/`. Use the wire type as the filename stem in `src/messages/`, `examples/messages/`, and `test/messages/`. Keep its NATS subject alongside its schema and expose named exports from the package root.
+- In the domain's contract catalog, `asyncapi.yaml` maps each NATS subject to `schemas/<CloudEvent type>.schema.json`. Each schema describes the complete message. Put a matching example in `examples/<CloudEvent type>.json`.
 - Give each snapshot contract a fixed `<domain>.snapshot.<resource>.vN` subject and each fact a `<domain>.event.<resource>.<action>.vN` subject. Put the resource ID and revision in the snapshot payload.
 - Snapshot producers start each resource at `data.version = 1`. When a mutation changes its exported state, explicitly increment the revision once and enqueue the full snapshot in the same transaction. Retries and re-exports of unchanged state keep the same revision.
 - Snapshot consumers insert a missing projection. For an existing projection of the same resource, update only when the incoming revision is greater. Enforce that comparison in the database write and acknowledge the message after commit.
@@ -28,4 +28,4 @@ The [account creation walkthrough](examples/account-creation.md) follows a shipp
 
 ## References
 
-- [Identity source packages and manifests](../identity/) · [Account-created v1 contract](../identity/contracts/src/messages/identity.account.created.v1.mjs) · [Install a workload](../../clusters/docs/README.md)
+- [Identity source packages and manifests](../identity/) · [Account-created v1 schema](../identity/contracts-v2/schemas/identity.account.created.v1.schema.json) · [Install a workload](../../clusters/docs/README.md)

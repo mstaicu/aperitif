@@ -1,10 +1,12 @@
-import {
-  buildSessionRevokedV1,
-  SessionRevokedV1Subject,
-} from "@mstaicu/identity-contracts";
+import sessionRevokedSchema from "@mstaicu/identity-contracts-v2/schemas/identity.session.revoked.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
+import { Ajv } from "ajv";
+import formats from "ajv-formats";
 import createError from "http-errors";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+
+const ajv = formats.default(new Ajv());
+const validateSessionRevoked = ajv.compile(sessionRevokedSchema);
 
 /**
  * @param {{ pool: import("pg").Pool }} resources
@@ -33,13 +35,21 @@ export const revokeSession = async ({ pool }, { session_token }) => {
 
     if (!session) throw new createError.Unauthorized();
 
-    const event = buildSessionRevokedV1({
+    const event = {
       data: {
         principal_id: session.principal_id,
         session_id: session.id,
       },
+      id: randomUUID(),
+      source: "/domains/identity",
+      specversion: "1.0",
       time: session.occurred_at.toISOString(),
-    });
+      type: "identity.session.revoked.v1",
+    };
+
+    if (!validateSessionRevoked(event)) {
+      throw new Error("INVALID_SESSION_REVOKED_EVENT");
+    }
 
     const headers = { "Content-Type": "application/cloudevents+json" };
     propagation.inject(context.active(), headers);
@@ -49,7 +59,7 @@ export const revokeSession = async ({ pool }, { session_token }) => {
         INSERT INTO outbox_messages (id, subject, payload, headers)
         VALUES ($1, $2, $3::jsonb, $4::jsonb)
       `,
-      [event.id, SessionRevokedV1Subject, event, headers],
+      [event.id, "identity.event.session.revoked.v1", event, headers],
     );
 
     await client.query("COMMIT");
