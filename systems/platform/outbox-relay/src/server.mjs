@@ -84,7 +84,8 @@ try {
     }
   }
 
-  await once(healthServer.listen(3000, "0.0.0.0"), "listening");
+  const port = Number(process.env.PORT ?? 3000);
+  await once(healthServer.listen(port, "0.0.0.0"), "listening");
   await runOutboxRelay({ js: jsm.jetstream(), pool, signal: shutdown.signal });
 } finally {
   await Promise.all([

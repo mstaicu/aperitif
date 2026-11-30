@@ -33,7 +33,8 @@ try {
       ),
   );
 
-  await app.listen({ host: "0.0.0.0", port: 3000 });
+  const port = Number(process.env.PORT ?? 3000);
+  await app.listen({ host: "0.0.0.0", port });
 
   const [signal] = await Promise.race(
     ["SIGINT", "SIGTERM", "SIGUSR2"].map((code) => once(process, code)),
