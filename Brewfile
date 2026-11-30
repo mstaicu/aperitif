@@ -10,6 +10,8 @@ brew "fluxcd/tap/flux" # Build, bootstrap and inspect Flux reconciliation
 #
 # Optional
 #
+# brew "asyncapi" # All in one CLI for all AsyncAPI tools
+#
 # brew "k9s"
 #
 # tap "nats-io/nats-tools"

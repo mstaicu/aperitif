@@ -1,0 +1,29 @@
+name: Identity contracts v2 / publish
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - systems/identity/contracts-v2/package.json
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: systems/identity/contracts-v2
+
+    steps:
+      - uses: actions/checkout@v6.1.0
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          gh release create "identity-contracts/v$version" "$(npm pack --silent)" \
+            --target "$GITHUB_SHA" \
+            --notes "Identity messaging contracts v$version"
