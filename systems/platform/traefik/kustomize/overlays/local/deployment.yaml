@@ -16,12 +16,11 @@ spec:
           args:
             - --entrypoints.http.address=:80 # Local application traffic and health checks.
             - --entrypoints.http.http.aliasHeadersStrategy=delete # Drop ambiguous header aliases before forwarding.
+            - --entrypoints.traefik.address=127.0.0.1:8080 # Dashboard access through kubectl port-forward.
+            - --api.insecure=true
 
             - --providers.kubernetesingress=true # Domains publish standard Kubernetes Ingress resources.
             - --providers.kubernetesingress.strictPrefixMatching=true # Use Kubernetes path-element prefix semantics.
-            - --providers.file.filename=/etc/traefik/dynamic/dashboard.yaml # Route the dashboard through the same HTTP entrypoint.
-
-            - --api=true # Enable the internal API service used by the dashboard router.
 
             - --log.level=INFO # Keep local edge logs useful without provider debug noise.
             - --log.format=json # Keep Traefik's own operational logs machine-readable.
@@ -46,11 +45,6 @@ spec:
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: otel-collector.otel:4317 # Shared in-cluster OpenTelemetry Collector.
 
-          volumeMounts:
-            - name: dashboard
-              mountPath: /etc/traefik/dynamic
-              readOnly: true
-
           readinessProbe:
             httpGet:
               path: /ping
@@ -62,8 +56,3 @@ spec:
               path: /ping
               port: http
             periodSeconds: 10
-
-      volumes:
-        - name: dashboard
-          configMap:
-            name: dashboard

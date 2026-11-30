@@ -12,13 +12,11 @@ spec:
           image: docker.io/flyway/flyway:13.13.0-alpine
           args: ["migrate"]
           env:
-            - name: FLYWAY_LOCATIONS
-              value: filesystem:/db/sql
             - name: FLYWAY_FAIL_ON_MISSING_LOCATIONS
               value: "true"
           volumeMounts:
             - name: migration-sql
-              mountPath: /db/sql
+              mountPath: /flyway/sql
 
       volumes:
         - name: migration-sql

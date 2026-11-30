@@ -19,6 +19,8 @@ Platform supplies shared infrastructure and the outbox relay executable. Each pu
 | Another transaction holds every pending row | The relay skips locked rows and polls again in one second. |
 | A developer exercises Identity through a forwarded UI port | The test can run with Postgres, the API, and the UI. |
 
+To test local Ingress routes, run `kubectl -n traefik port-forward deployment/traefik 8080:80`. For the dashboard, forward `9000:8080` on the same Deployment and open `http://localhost:9000/dashboard/`.
+
 To start OpenObserve or the Collector locally, run these commands from that component's `kustomize/overlays/local/` directory.
 
 ```sh
@@ -32,4 +34,3 @@ For the full stack, run the same commands in both directories. The namespace is 
 
 - [Relay implementation](../outbox-relay/src/relay.mjs) · [Identity stream configuration](../../identity/outbox-relay/kustomize/base/streams.json) · [Broker placement](../nats/kustomize/overlays/production/statefulset.yaml)
 - [Traefik](../traefik/kustomize/) · [Node agent](../otel-collector/kustomize/base/agent-config.yaml) · [Gateway](../otel-collector/kustomize/base/collector-config.yaml) · [OpenObserve dashboard](../openobserve/operations-dashboard.json)
-- From the repository root, `make -C systems/platform check` renders all shared overlays. [Platform Makefile](../Makefile)

@@ -4,9 +4,8 @@ FROM docker.io/flyway/flyway:13.13.0-alpine AS prod
 RUN apk upgrade --no-cache \
     && rm -f /flyway/drivers/databricks-jdbc-*.jar /flyway/drivers/mssql-jdbc-*.jar
 
-COPY sql/ /db/sql/
+COPY sql/ /flyway/sql/
 
-ENV FLYWAY_LOCATIONS=filesystem:/db/sql \
-    FLYWAY_FAIL_ON_MISSING_LOCATIONS=true
+ENV FLYWAY_FAIL_ON_MISSING_LOCATIONS=true
 
 CMD ["migrate"]
