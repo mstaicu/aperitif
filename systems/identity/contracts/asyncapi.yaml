@@ -1,7 +1,7 @@
 asyncapi: 3.1.0
 info:
   title: Identity
-  version: 2.0.0-alpha.1
+  version: 2.0.0-alpha.2
   description: |
     Identity publishes structured CloudEvents on NATS. Files in examples/ are named for their CloudEvent type.
 
@@ -12,6 +12,15 @@ info:
 defaultContentType: application/cloudevents+json
 
 channels:
+  accountCreatedV1:
+    address: identity.event.account.created.v1
+    messages:
+      accountCreatedV1:
+        summary: Identity created the account and granted its creator the owner role.
+        payload:
+          schemaFormat: application/schema+json;version=draft-07
+          schema:
+            $ref: "./schemas/identity.account.created.v1.schema.json"
   credentialAddedV1:
     address: identity.event.credential.added.v1
     messages:
@@ -59,6 +68,10 @@ channels:
             $ref: "./schemas/identity.session.revoked.v1.schema.json"
 
 operations:
+  sendAccountCreatedV1:
+    action: send
+    channel:
+      $ref: "#/channels/accountCreatedV1"
   sendCredentialAddedV1:
     action: send
     channel:
