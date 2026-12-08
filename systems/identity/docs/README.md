@@ -7,7 +7,7 @@ Identity authenticates a principal and records their account memberships. The UI
 - Registration creates the principal, first passkey, and session together. Authentication with that passkey starts a separate session for the same principal. Each ceremony needs a fresh challenge.
 - A live session can mint an access token for up to five minutes, bounded by session expiry. Logout revokes that session. Identity checks the live session when accepting its access tokens.
 - Account creation is explicit. The creator becomes an `account.owner` in the same transaction. The account list shows only the caller's memberships.
-- Account creation publishes one membership snapshot with the account ID, principal ID, and roles. Each product authorizes operations against its local membership projection.
+- Account creation publishes an event with the account ID, creator’s principal ID, and creation time. It also publishes a membership snapshot with the owner’s roles. Each product authorizes operations against its local membership projection.
 
 ## Examples
 

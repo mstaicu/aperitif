@@ -21,7 +21,7 @@ Each business system owns a capability from its data to its release. Platform su
 | --- | --- |
 | A caller belongs only to account A and requests a product record owned by account B | The product denies access even when the caller knows the record ID. |
 | A team adds an API-only domain | Its package and reusable manifests live under its system. Each cluster explicitly selects whether to install it. |
-| Identity creates an account while the relay is stopped | Account creation completes. Its membership snapshot remains in the outbox for publication. |
+| Identity creates an account while the relay is stopped | Account creation completes. The account-created event and membership snapshot remain in the outbox for publication. |
 | The membership snapshot needs a new field while consumers still use v1 | Publish both `identity.snapshot.membership.v1` and `identity.snapshot.membership.v2` with their respective payloads. Each consumer processes one version. Retire v1 publication after the last v1 consumer migrates. |
 
 The [account creation walkthrough](examples/account-creation.md) follows a shipped behavior. The [farm UAV scenario](examples/automated-farm.md#uav-example) illustrates how a product could use Identity's proposed machine credentials and account membership.

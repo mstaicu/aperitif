@@ -16,6 +16,10 @@ CREATE TABLE accounts (
         CHECK (version BETWEEN 1 AND 9007199254740991)
 );
 
+CREATE TABLE account_roles (
+    id text PRIMARY KEY
+);
+
 CREATE TABLE account_memberships (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 
@@ -35,17 +39,13 @@ CREATE TABLE account_memberships (
     UNIQUE (account_id, principal_id)
 );
 
-CREATE TABLE roles (
-    id text PRIMARY KEY
-);
-
 CREATE TABLE account_membership_roles (
     membership_id uuid NOT NULL
         REFERENCES account_memberships(id)
         ON DELETE CASCADE,
 
     role_id text NOT NULL
-        REFERENCES roles(id),
+        REFERENCES account_roles(id),
 
     PRIMARY KEY (membership_id, role_id)
 );
@@ -111,6 +111,3 @@ CREATE TABLE outbox_messages (
     headers jsonb NOT NULL DEFAULT '{}'
         CHECK (jsonb_typeof(headers) = 'object')
 );
-
-CREATE INDEX account_memberships_principal_id_idx
-    ON account_memberships (principal_id);

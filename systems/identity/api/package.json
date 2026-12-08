@@ -10,7 +10,7 @@
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
     "@fastify/type-provider-typebox": "^6.3.0",
-    "@mstaicu/identity-contracts": "https://github.com/mstaicu/aperitif/releases/download/identity-contracts%2Fv2.0.0-alpha.1/mstaicu-identity-contracts-2.0.0-alpha.1.tgz",
+    "@mstaicu/identity-contracts": "https://github.com/mstaicu/aperitif/releases/download/identity-contracts%2Fv2.0.0-alpha.2/mstaicu-identity-contracts-2.0.0-alpha.2.tgz",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/instrumentation-http": "^0.301.2",
     "@opentelemetry/instrumentation-pg": "^0.78.0",

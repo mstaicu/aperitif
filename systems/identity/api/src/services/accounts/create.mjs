@@ -1,3 +1,4 @@
+import accountCreatedSchema from "@mstaicu/identity-contracts/schemas/identity.account.created.v1.schema.json" with { type: "json" };
 import membershipSnapshotSchema from "@mstaicu/identity-contracts/schemas/identity.membership.snapshot.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { Ajv } from "ajv";
@@ -5,6 +6,7 @@ import formats from "ajv-formats";
 import { randomUUID } from "node:crypto";
 
 const ajv = formats.default(new Ajv());
+const validateAccountCreated = ajv.compile(accountCreatedSchema);
 const validateMembershipSnapshot = ajv.compile(membershipSnapshotSchema);
 
 /**
@@ -42,6 +44,8 @@ export const createAccount = async ({ pool }, { name, principalId }) => {
       [account.id, principalId],
     );
 
+    const defaultAccountRole = "account.owner";
+
     const {
       rows: [ownerRole],
     } = await client.query(
@@ -50,12 +54,26 @@ export const createAccount = async ({ pool }, { name, principalId }) => {
           membership_id,
           role_id
         )
-        VALUES ($1, 'account.owner')
+        VALUES ($1, $2)
         RETURNING role_id
       `,
-      [membership.id],
+      [membership.id, defaultAccountRole],
     );
+
     const roles = [ownerRole.role_id];
+
+    const accountCreated = {
+      data: { account_id: account.id, principal_id: principalId },
+      id: randomUUID(),
+      source: "/domains/identity",
+      specversion: "1.0",
+      time: account.created_at.toISOString(),
+      type: "identity.account.created.v1",
+    };
+
+    if (!validateAccountCreated(accountCreated)) {
+      throw new Error("INVALID_ACCOUNT_CREATED_EVENT");
+    }
 
     const membershipSnapshot = {
       data: {
@@ -82,13 +100,18 @@ export const createAccount = async ({ pool }, { name, principalId }) => {
     await client.query(
       `
         INSERT INTO outbox_messages (id, subject, payload, headers)
-        VALUES ($1, $2, $3::jsonb, $4::jsonb)
+        VALUES
+          ($1, $2, $3::jsonb, $4::jsonb),
+          ($5, $6, $7::jsonb, $4::jsonb)
       `,
       [
+        accountCreated.id,
+        "identity.event.account.created.v1",
+        accountCreated,
+        headers,
         membershipSnapshot.id,
         "identity.snapshot.membership.v1",
         membershipSnapshot,
-        headers,
       ],
     );
 
