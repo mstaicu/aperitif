@@ -3,7 +3,6 @@ import createError from "http-errors";
 import { SignJWT } from "jose";
 import { createHash } from "node:crypto";
 
-import { revokeSession } from "../../../services/sessions/revoke.mjs";
 import { ErrorResponse } from "../../errors.mjs";
 import { AccessTokenResponse } from "./schemas.mjs";
 
@@ -160,7 +159,16 @@ export default async function sessionsRoutes(fastify, { pool, signingKey }) {
         throw new createError.Unauthorized();
       }
 
-      await revokeSession({ pool }, { session_token: token });
+      const { rowCount } = await pool.query(
+        `
+          DELETE FROM sessions
+          WHERE token_hash = $1
+            AND expires_at > clock_timestamp()
+        `,
+        [createHash("sha256").update(token).digest()],
+      );
+
+      if (!rowCount) throw new createError.Unauthorized();
 
       return reply.code(204).send(null);
     },

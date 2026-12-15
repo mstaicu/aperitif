@@ -40,7 +40,7 @@ export default async function v1(fastify, { jwks, origin, pool, signingKey }) {
 
 Errors use application/json with required statusCode, error, and message fields. React to the HTTP status and endpoint; messages are human-readable and must not be parsed as identifiers. Treat unrecognized statuses and non-JSON failures as generic failures.
 
-400 means malformed input; correct it before requesting fresh options. 401 requires a valid live session or access token, as specified by the operation's security scheme. 422 means the WebAuthn proof or attempt was rejected; causes are intentionally indistinguishable. Proofs are single-use, including after failed verification: request fresh options and repeat the ceremonies. Options and read requests may be repeated. A mutation's outcome may be unknown after a timeout, 500, or 503; do not automatically replay it. Follow the operation's recovery instructions.`,
+400 means malformed input. Correct it before requesting fresh options. 401 requires a valid live session or access token, as specified by the operation's security scheme. 422 means the WebAuthn proof or attempt was rejected. The response intentionally omits the cause. Proofs are single-use, even after failed verification. Options and read requests may be repeated. A mutation's outcome may be unknown after a timeout, 500, or 503. Do not automatically replay it. Follow the operation's recovery instructions.`,
         title: "Identity",
         version: "v1",
       },

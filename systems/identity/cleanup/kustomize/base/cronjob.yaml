@@ -43,4 +43,7 @@ spec:
 
                   DELETE FROM sessions
                   WHERE expires_at <= NOW();
+
+                  DELETE FROM oidc_artifacts
+                  WHERE expires_at <= NOW();
                   SQL

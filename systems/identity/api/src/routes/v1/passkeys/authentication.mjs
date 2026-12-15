@@ -1,5 +1,6 @@
 import { createPasskeyAuthenticationOptions } from "../../../services/passkeys/authentication-options.mjs";
 import { completePasskeyAuthentication } from "../../../services/passkeys/authentication.mjs";
+import { createSession } from "../../../services/sessions/create.mjs";
 import { ErrorResponse } from "../../errors.mjs";
 import { SessionResponse } from "../sessions/schemas.mjs";
 import {
@@ -37,10 +38,11 @@ export default async function authenticationRoutes(fastify, { origin, pool }) {
     async function (request, reply) {
       reply.header("Cache-Control", "no-store");
 
-      const session = await completePasskeyAuthentication(
+      const { principalId } = await completePasskeyAuthentication(
         { origin, pool },
         request.body,
       );
+      const session = await createSession({ pool }, { principalId });
 
       return reply.code(200).send(session);
     },

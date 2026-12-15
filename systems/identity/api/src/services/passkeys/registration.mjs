@@ -8,20 +8,18 @@ import formats from "ajv-formats";
 import createError from "http-errors";
 import { randomUUID } from "node:crypto";
 
-import { createSession } from "../sessions/create.mjs";
-
 const ajv = formats.default(new Ajv());
 const validateCredentialAdded = ajv.compile(credentialAddedSchema);
 const validatePrincipalRegistered = ajv.compile(principalRegisteredSchema);
 
 /**
- * Creates a principal, its first passkey and a session atomically.
+ * Commits the principal, first passkey and their outbox messages together.
  * @param {{ pool: import("pg").Pool, origin: string }} resources
- * @param {{ registration: import("@simplewebauthn/server").RegistrationResponseJSON, name?: string }} args
+ * @param {{ registration: import("@simplewebauthn/server").RegistrationResponseJSON }} args
  */
 export async function completePasskeyRegistration(
   { origin, pool },
-  { name = "Passkey", registration },
+  { registration },
 ) {
   let challenge;
 
@@ -87,15 +85,14 @@ export async function completePasskeyRegistration(
       rows: [passkey],
     } = await client.query(
       `
-        INSERT INTO passkey_credentials (principal_id, webauthn_credential_id, name, public_key, sign_count)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO passkey_credentials (principal_id, webauthn_credential_id, public_key, sign_count)
+        VALUES ($1, $2, $3, $4)
         ON CONFLICT (webauthn_credential_id) DO NOTHING
         RETURNING id, created_at
       `,
       [
         principal.id,
         verifiedCredential.id,
-        name,
         verifiedCredential.publicKey,
         verifiedCredential.counter,
       ],
@@ -152,14 +149,9 @@ export async function completePasskeyRegistration(
       ],
     );
 
-    const session = await createSession(
-      { client },
-      { principalId: principal.id },
-    );
-
     await client.query("COMMIT");
 
-    return session;
+    return { principalId: principal.id };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;

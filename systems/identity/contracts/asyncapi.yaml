@@ -1,7 +1,7 @@
 asyncapi: 3.1.0
 info:
   title: Identity
-  version: 2.0.0-alpha.2
+  version: 2.0.0-alpha.3
   description: |
     Identity publishes structured CloudEvents on NATS. Files in examples/ are named for their CloudEvent type.
 
@@ -48,24 +48,6 @@ channels:
           schemaFormat: application/schema+json;version=draft-07
           schema:
             $ref: "./schemas/identity.principal.registered.v1.schema.json"
-  sessionEstablishedV1:
-    address: identity.event.session.established.v1
-    messages:
-      sessionEstablishedV1:
-        summary: Identity started a session for the principal.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.session.established.v1.schema.json"
-  sessionRevokedV1:
-    address: identity.event.session.revoked.v1
-    messages:
-      sessionRevokedV1:
-        summary: Identity explicitly revoked an unexpired session.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.session.revoked.v1.schema.json"
 
 operations:
   sendAccountCreatedV1:
@@ -84,11 +66,3 @@ operations:
     action: send
     channel:
       $ref: "#/channels/principalRegisteredV1"
-  sendSessionEstablishedV1:
-    action: send
-    channel:
-      $ref: "#/channels/sessionEstablishedV1"
-  sendSessionRevokedV1:
-    action: send
-    channel:
-      $ref: "#/channels/sessionRevokedV1"

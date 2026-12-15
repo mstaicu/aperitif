@@ -2,10 +2,8 @@ import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
 import createError from "http-errors";
 
-import { createSession } from "../sessions/create.mjs";
-
 /**
- * Authenticates an existing passkey and creates a session atomically.
+ * Verifies the passkey and updates its signature counter.
  * @param {{ origin: string, pool: import("pg").Pool }} resources
  * @param {import("@simplewebauthn/server").AuthenticationResponseJSON} authentication
  */
@@ -43,41 +41,22 @@ export async function completePasskeyAuthentication(
     await client.query("BEGIN");
 
     const {
-      rows: [principal],
+      rows: [storedCredential],
     } = await client.query(
       `
-        SELECT id
-        FROM principals
-        WHERE id = (
-          SELECT principal_id
-          FROM passkey_credentials
-          WHERE webauthn_credential_id = $1
-        )
+        SELECT principal_id, public_key, sign_count
+        FROM passkey_credentials
+        WHERE webauthn_credential_id = $1
         FOR NO KEY UPDATE
       `,
       [authentication.id],
     );
 
     if (
-      !principal ||
+      !storedCredential ||
       authentication.response.userHandle !==
-        Buffer.from(principal.id).toString("base64url")
+        Buffer.from(storedCredential.principal_id).toString("base64url")
     ) {
-      throw new createError.UnprocessableEntity();
-    }
-
-    const {
-      rows: [storedCredential],
-    } = await client.query(
-      `
-        SELECT public_key, sign_count
-        FROM passkey_credentials
-        WHERE webauthn_credential_id = $1 AND principal_id = $2
-      `,
-      [authentication.id, principal.id],
-    );
-
-    if (!storedCredential) {
       throw new createError.UnprocessableEntity();
     }
 
@@ -112,14 +91,10 @@ export async function completePasskeyAuthentication(
         authenticationVerification.authenticationInfo.newCounter,
       ],
     );
-    const session = await createSession(
-      { client },
-      { principalId: principal.id },
-    );
 
     await client.query("COMMIT");
 
-    return session;
+    return { principalId: storedCredential.principal_id };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;

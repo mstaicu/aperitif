@@ -1,5 +1,6 @@
 import { createPasskeyRegistrationOptions } from "../../../services/passkeys/registration-options.mjs";
 import { completePasskeyRegistration } from "../../../services/passkeys/registration.mjs";
+import { createSession } from "../../../services/sessions/create.mjs";
 import { ErrorResponse } from "../../errors.mjs";
 import { SessionResponse } from "../sessions/schemas.mjs";
 import { PasskeyRegistrationBody } from "./schemas.mjs";
@@ -18,7 +19,7 @@ export default async function registrationRoutes(fastify, { origin, pool }) {
       schema: {
         body: PasskeyRegistrationBody,
         description:
-          "Successful signup creates a new principal, its first passkey, and a session. After a 422, request fresh options and repeat registration. If the outcome is unknown and the passkey was saved, try logging in with it before starting another signup.",
+          "Registers a principal and first passkey, then starts a session. If the outcome is uncertain, including after a 422 on retry, try logging in with the saved passkey before starting a new registration.",
         operationId: "completePasskeyRegistration",
         response: {
           "4xx": ErrorResponse,
@@ -36,10 +37,11 @@ export default async function registrationRoutes(fastify, { origin, pool }) {
     async function (request, reply) {
       reply.header("Cache-Control", "no-store");
 
-      const session = await completePasskeyRegistration(
+      const { principalId } = await completePasskeyRegistration(
         { origin, pool },
         request.body,
       );
+      const session = await createSession({ pool }, { principalId });
 
       return reply.code(201).send(session);
     },

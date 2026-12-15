@@ -59,9 +59,6 @@ CREATE TABLE passkey_credentials (
         REFERENCES principals(id)
         ON DELETE CASCADE,
 
-    name text NOT NULL DEFAULT 'Passkey'
-        CHECK (length(trim(name)) BETWEEN 1 AND 100),
-
     public_key bytea NOT NULL,
 
     sign_count bigint NOT NULL DEFAULT 0
@@ -98,6 +95,15 @@ CREATE TABLE sessions (
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
 
     expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE oidc_artifacts (
+    kind text NOT NULL,
+    id text NOT NULL,
+    payload jsonb NOT NULL,
+    expires_at timestamptz NOT NULL,
+
+    PRIMARY KEY (kind, id)
 );
 
 CREATE TABLE outbox_messages (
