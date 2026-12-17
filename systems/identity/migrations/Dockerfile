@@ -1,4 +1,4 @@
-FROM docker.io/flyway/flyway:13.13.0-alpine AS prod
+FROM docker.io/flyway/flyway:13.14.0-alpine AS prod
 
 # Keep the migration image limited to its PostgreSQL runtime surface.
 RUN apk upgrade --no-cache \
