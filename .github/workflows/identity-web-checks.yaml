@@ -1,0 +1,55 @@
+name: Identity Web
+
+on:
+  pull_request:
+    paths:
+      - systems/identity/web/**
+      - .github/workflows/identity-web-*.yaml
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: identity-web:ci
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: systems/identity/web
+
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6.5.0
+        with:
+          node-version: 26.13.1
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build image
+        run: docker build -t "$IMAGE" .
+
+      - name: Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          image-ref: ${{ env.IMAGE }}
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 1

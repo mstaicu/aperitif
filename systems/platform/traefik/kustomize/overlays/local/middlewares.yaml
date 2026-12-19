@@ -1,0 +1,48 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: strip-principal
+spec:
+  headers:
+    customRequestHeaders:
+      X-Principal-Id: ""
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: identity
+spec:
+  chain:
+    middlewares:
+      - name: check-session
+      - name: strip-credentials
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: check-session
+spec:
+  forwardAuth:
+    address: http://api.identity.svc:3000/session/check
+    trustForwardHeader: false
+    authRequestHeaders: [Authorization]
+    authResponseHeaders: [X-Principal-Id]
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: strip-credentials
+spec:
+  headers:
+    customRequestHeaders:
+      Authorization: ""
+      Cookie: ""
+    customResponseHeaders:
+      Cache-Control: no-store

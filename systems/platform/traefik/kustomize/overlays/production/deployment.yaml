@@ -3,10 +3,8 @@ kind: Deployment
 
 metadata:
   name: traefik
-
 spec:
-  strategy:
-    type: Recreate # Only one pod may write the ACME certificate file at a time.
+  replicas: 2
   template:
     spec:
       containers:
@@ -18,61 +16,35 @@ spec:
               name: https
 
           args:
-            - --entrypoints.http.address=:80 # Health listener; the public Service does not expose it.
-            - --entrypoints.https.address=:443 # Public HTTPS listener.
-            - --entrypoints.https.asDefault=true # Host domain routes on the public HTTPS listener by default.
-            - --entrypoints.https.http.tls=true # Terminate TLS for every public route.
-            - --entrypoints.https.http.tls.certResolver=le # Obtain certificates from each route's Host rule.
-            - --entrypoints.https.http.aliasHeadersStrategy=delete # Drop ambiguous header aliases before forwarding.
+            - --global.aliasheadersstrategy=delete
 
-            - --certificatesresolvers.le.acme.email=$(ACME_EMAIL) # Deployment supplies the Let's Encrypt account contact.
-            - --certificatesresolvers.le.acme.dnschallenge=true # Mint public certs through DNS-01.
-            - --certificatesresolvers.le.acme.dnschallenge.provider=$(ACME_DNS_PROVIDER) # Deployment selects the DNS solver.
-            - --certificatesresolvers.le.acme.storage=/data/acme.json # Persist issued cert state across pod restarts.
+            # Keep accepting requests while Kubernetes removes terminating endpoints.
+            - --entrypoints.http.address=:80
+            - --entrypoints.http.transport.lifecycle.requestacceptgracetimeout=5s
+            - --entrypoints.http.http.middlewares=traefik-strip-principal@kubernetescrd
 
-            - --providers.kubernetesingress=true # Domains publish standard Kubernetes Ingress resources.
-            - --providers.kubernetesingress.strictPrefixMatching=true # Use Kubernetes path-element prefix semantics.
+            - --entrypoints.https.address=:443
+            - --entrypoints.https.transport.lifecycle.requestacceptgracetimeout=5s
+            - --entrypoints.https.http.middlewares=traefik-strip-principal@kubernetescrd
 
-            - --log.level=INFO # Keep shared edge logs production-readable.
-            - --log.format=json # Keep Traefik's own operational logs machine-readable.
-            - --accesslog=true # Retain request trail at the platform edge.
-            - --accesslog.format=json # Keep access logs machine-readable like application logs.
-            - --accesslog.fields.queryparameters.defaultmode=drop # Keep query values out of edge logs.
+            - --api.insecure=true
+            - --ping=true
 
-            - --ping=true # Kubernetes probes ingress availability through Traefik itself.
-            - --ping.entryPoint=http # Health stays on the internal-only listener.
+            - --providers.kubernetescrd.defaulttlsresourcesnamespace=traefik
 
-            - --metrics.otlp=true # Export edge metrics to the in-cluster collector.
-            - --metrics.otlp.grpc=true # Use OTLP gRPC for the collector hop.
-            - --metrics.otlp.grpc.endpoint=$(OTEL_EXPORTER_OTLP_ENDPOINT) # Shared collector service.
-            - --metrics.otlp.grpc.insecure=true # In-cluster collector runs without TLS.
+            - --log.format=json
+            - --accesslog.format=json
+            - --accesslog.fields.queryparameters.defaultmode=drop
 
-            - --tracing.otlp=true # Emit edge traces into the shared collector.
-            - --tracing.otlp.grpc=true # Use OTLP gRPC for the collector hop.
-            - --tracing.otlp.grpc.endpoint=$(OTEL_EXPORTER_OTLP_ENDPOINT) # Shared collector service.
-            - --tracing.otlp.grpc.insecure=true # In-cluster collector runs without TLS.
-
-          env:
-            - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: otel-collector.otel:4317 # Shared in-cluster OpenTelemetry Collector.
+            - --metrics.otlp.http.endpoint=http://otel-collector.otel:4318/v1/metrics
+            - --tracing.otlp.http.endpoint=http://otel-collector.otel:4318/v1/traces
 
           readinessProbe:
             httpGet:
               path: /ping
-              port: 80
-            periodSeconds: 10
+              port: 8080
 
           livenessProbe:
             httpGet:
               path: /ping
-              port: 80
-            periodSeconds: 10
-
-          volumeMounts:
-            - name: acme
-              mountPath: /data # Persistent ACME state shared across Traefik restarts.
-
-      volumes:
-        - name: acme
-          persistentVolumeClaim:
-            claimName: acme # Each cluster supplies this claim.
+              port: 8080

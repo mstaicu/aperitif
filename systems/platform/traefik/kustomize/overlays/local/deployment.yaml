@@ -3,7 +3,6 @@ kind: Deployment
 
 metadata:
   name: traefik
-
 spec:
   template:
     spec:
@@ -14,45 +13,31 @@ spec:
               name: http
 
           args:
-            - --entrypoints.http.address=:80 # Local application traffic and health checks.
-            - --entrypoints.http.http.aliasHeadersStrategy=delete # Drop ambiguous header aliases before forwarding.
-            - --entrypoints.traefik.address=127.0.0.1:8080 # Dashboard access through kubectl port-forward.
+            - --global.aliasheadersstrategy=delete
+
+            - --entrypoints.http.address=:80
+            - --entrypoints.http.http.middlewares=traefik-strip-principal@kubernetescrd
+
             - --api.insecure=true
+            - --ping=true
 
-            - --providers.kubernetesingress=true # Domains publish standard Kubernetes Ingress resources.
-            - --providers.kubernetesingress.strictPrefixMatching=true # Use Kubernetes path-element prefix semantics.
+            - --providers.kubernetescrd=true
+            - --providers.kubernetesingress.ingressclass=traefik
+            - --providers.kubernetesingress.strictprefixmatching=true
 
-            - --log.level=INFO # Keep local edge logs useful without provider debug noise.
-            - --log.format=json # Keep Traefik's own operational logs machine-readable.
-            - --accesslog=true # Per-request edge log across all local domains.
-            - --accesslog.format=json # Keep access logs machine-readable like application logs.
-            - --accesslog.fields.queryparameters.defaultmode=drop # Keep query values out of edge logs.
+            - --log.format=json
+            - --accesslog.format=json
+            - --accesslog.fields.queryparameters.defaultmode=drop
 
-            - --ping=true # Kubernetes probes ingress health through Traefik itself.
-            - --ping.entryPoint=http # Health lives on the plain listener.
-
-            - --metrics.otlp=true # Export ingress metrics to the platform collector.
-            - --metrics.otlp.grpc=true # Use OTLP gRPC to the in-cluster collector.
-            - --metrics.otlp.grpc.endpoint=$(OTEL_EXPORTER_OTLP_ENDPOINT) # Collector service for the whole local stack.
-            - --metrics.otlp.grpc.insecure=true # Local collector runs without TLS.
-
-            - --tracing.otlp=true # Emit spans from the shared edge first.
-            - --tracing.otlp.grpc=true # Use OTLP gRPC to the in-cluster collector.
-            - --tracing.otlp.grpc.endpoint=$(OTEL_EXPORTER_OTLP_ENDPOINT) # Collector service for the whole local stack.
-            - --tracing.otlp.grpc.insecure=true # Local collector runs without TLS.
-
-          env:
-            - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: otel-collector.otel:4317 # Shared in-cluster OpenTelemetry Collector.
+            - --metrics.otlp.http.endpoint=http://otel-collector.otel:4318/v1/metrics
+            - --tracing.otlp.http.endpoint=http://otel-collector.otel:4318/v1/traces
 
           readinessProbe:
             httpGet:
               path: /ping
-              port: http
-            periodSeconds: 10
+              port: 8080
 
           livenessProbe:
             httpGet:
               path: /ping
-              port: http
-            periodSeconds: 10
+              port: 8080

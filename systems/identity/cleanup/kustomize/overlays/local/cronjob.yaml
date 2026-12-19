@@ -1,0 +1,20 @@
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: cleanup
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: cleanup
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: cleanup-db
+                      key: DATABASE_URL

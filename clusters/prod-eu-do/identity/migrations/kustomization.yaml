@@ -9,14 +9,7 @@ resources:
 
 images:
   - name: ghcr.io/mstaicu/identity-migrations
-    newTag: latest
-    digest: "" # {"$imagepolicy": "flux-system:identity-migrations:digest"}
+    digest: ""
 
 patches:
-  - patch: |-
-      apiVersion: batch/v1
-      kind: Job
-      metadata:
-        name: migrations
-        annotations:
-          kustomize.toolkit.fluxcd.io/force: enabled
+  - path: job.yaml

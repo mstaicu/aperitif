@@ -25,7 +25,9 @@ flux build kustomization flux-system --dry-run --recursive \
 
 Check `kubectl config current-context`. Set `GITHUB_TOKEN` and set `SOPS_AGE_KEY_FILE` to the private identity matching the [cluster's Age recipient](../.sops.yaml).
 
-Before the first installation, set `images[].digest` to the tested release digest in the cluster `kustomization.yaml` for the Identity API, UI, migrations, and outbox relay. Check that all four rendered image references include `@sha256:`. Image automation maintains these fields after bootstrap.
+Flux installs the [Traefik CRDs](../../../systems/platform/docs/README.md#install-traefik) with the gateway. Replace the [test origin certificate](README.md#origin-tls) before serving customer traffic.
+
+Before bootstrap, set `images[].digest` in each of the Identity API, Web, migrations and outbox relay cluster directories. Use the registry digest (`sha256:…`) of the tested image published under its commit SHA. Check that all four rendered image references include `@sha256:`. An empty digest leaves the image unpinned.
 
 Create the Flux namespace and load the decryption key. Continue after both commands succeed.
 
@@ -36,7 +38,7 @@ kubectl create secret generic sops-age -n flux-system \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Install the controllers with a writable deploy key for image automation.
+Install the source and Kustomize controllers with a read-only deploy key.
 
 ```sh
 flux bootstrap github \
@@ -46,9 +48,7 @@ flux bootstrap github \
   --path=clusters/prod-eu-do \
   --personal \
   --components=source-controller,kustomize-controller \
-  --components-extra=image-reflector-controller,image-automation-controller \
-  --version=v2.9.4 \
-  --read-write-key
+  --version=v2.9.4
 ```
 
 After bootstrap generates `clusters/prod-eu-do/flux-system/`, include `flux-system` in the [cluster inventory](../kustomization.yaml) and commit that change. Check reconciliation with `flux get kustomizations --all-namespaces`.

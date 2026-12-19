@@ -5,7 +5,6 @@ metadata:
   name: postgres
 
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: postgres
@@ -18,31 +17,6 @@ spec:
       containers:
         - name: postgres
           image: docker.io/library/postgres:19.0
-          env:
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-auth
-                  key: POSTGRES_PASSWORD
-            - name: POSTGRES_DB
-              value: identity
           readinessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - pg_isready -U postgres -d identity
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 3
-            failureThreshold: 3
-          livenessProbe:
-            exec:
-              command:
-                - sh
-                - -c
-                - pg_isready -U postgres -d identity
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            tcpSocket:
+              port: 5432

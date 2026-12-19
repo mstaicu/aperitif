@@ -1,39 +1,65 @@
 # Run Identity locally
 
-Run from the repository root in the intended disposable context. Check `kubectl config current-context` first. On macOS, `brew bundle` installs the [CLI tools](../../../Brewfile).
+Run from the repository root in the intended disposable context. Check
+`kubectl config current-context` first. On macOS, `brew bundle` installs the
+[CLI tools](../../../Brewfile).
 
-## API development
+## Start Identity API and Identity Web
 
 ```sh
 make -C systems/identity up
-(cd systems/identity && skaffold dev -m identity-api)
+(cd systems/identity && skaffold dev -m identity-api,identity-web)
 ```
 
-`up` starts Postgres and runs Flyway with the SQL in your checkout. Rerun it after editing migrations. Select `identity-api,identity-ui` to develop both. Ctrl-C ends the dev loop. `make -C systems/identity down` deletes the Identity namespace and its local database. [Makefile](../Makefile) · [Skaffold modules](../skaffold.yaml)
+`up` starts Postgres and runs Flyway with the SQL in your checkout. Rerun it for
+new migrations. If an already applied migration changed, start with a fresh
+database. Ctrl-C ends the dev loop. `make -C systems/identity down` deletes the
+Identity namespace and its local database. [Makefile](../Makefile) ·
+[Skaffold modules](../skaffold.yaml)
 
-To run a component directly after `up`, run `skaffold dev` from `systems/identity/api/` or `systems/identity/ui/`. Skaffold resolves the component's paths from that directory.
+To run a component directly after `up`, run `skaffold dev` from
+`systems/identity/api/` or `systems/identity/web/`. Skaffold resolves the
+component's paths from that directory.
 
-## Browser tests
+## Local ingress
 
-After `make -C systems/identity up`, deploy the API and UI. The local API and Playwright both use `http://localhost:8080` as the browser origin.
+[Install Traefik](../../platform/docs/README.md#install-traefik) for gateway access.
+Traefik routes `/identity` to Web on `http://tma.localhost` and to the API on
+`http://api.tma.localhost`. Current Chromium treats these loopback names as
+secure contexts for WebAuthn over HTTP. Production requires HTTPS.
+
+- [Register](http://tma.localhost/identity/signup) · [Sign in](http://tma.localhost/identity/login)
+- [Accounts](http://tma.localhost/identity/accounts)
+- [OpenAPI](http://api.tma.localhost/identity/v1/docs/)
+
+Use port 80 for the checked-in local origins. If no load balancer is listening
+there and you can bind that port, run this in another terminal.
 
 ```sh
-(cd systems/identity && skaffold run -m identity-api,identity-ui)
-kubectl port-forward -n identity service/ui 8080:3000
+kubectl -n traefik port-forward deployment/traefik 80:80
 ```
 
-Leave the port forward running. Start the browser suite in a second terminal from the repository root.
+For direct Web forwarding without Traefik, forward port 80 to Web and open
+the same registration link. Web reaches the API through its cluster Service.
 
 ```sh
-cd systems/identity/ui
-npm ci
-npx playwright install chromium
-npm run test:e2e
+kubectl -n identity port-forward service/web 80:3000
 ```
+
+For any other browser port, set `WEB_ORIGIN` to the exact browser origin,
+including the port, in **both** local overlays. A passkey registered on
+`tma.localhost` belongs to that relying party. Switching to `localhost` changes
+the relying party. To inspect the API separately, forward
+`service/api 3000:3000` and open `http://localhost:3000/identity/v1/docs/`.
+
+To check the pages with Playwright, run `npm run test:e2e` from
+`systems/identity/web`. For a different browser origin set
+`PLAYWRIGHT_BASE_URL` to match it.
 
 ## Event delivery
 
-Start these workloads when a scenario needs published messages. The API can commit outbox rows while the relay is stopped.
+Start these workloads when a scenario needs published messages. The API can
+commit outbox rows while the relay is stopped.
 
 ```sh
 kubectl apply -k systems/platform/nats/kustomize/overlays/local
@@ -42,13 +68,19 @@ kubectl apply -k systems/identity/outbox-relay/kustomize/overlays/local
 kubectl rollout status -n identity deployment/outbox-relay
 ```
 
-When upgrading from contracts 0.8, pause the old API and let its relay drain the outbox. Deploy the new stream filters before starting the API built with contracts 0.9. `IDENTITY_SNAPSHOTS` starts empty. If products need to rebuild existing accounts and memberships from it, publish their current snapshots from Identity.
-
-To try a locally built relay on kind, build a fresh tag and load it into the named cluster. Select that tag in the [local relay overlay](../outbox-relay/kustomize/overlays/local/kustomization.yaml) before applying it. The deployment uses `IfNotPresent`.
+To try a locally built relay on kind, build a fresh tag and load it into the
+named cluster. Select that tag in the
+[relay overlay](../outbox-relay/kustomize/overlays/local/kustomization.yaml)
+before applying it. The deployment uses `IfNotPresent`.
 
 ```sh
-docker build --target prod -t ghcr.io/mstaicu/outbox-relay:dev-001 systems/platform/outbox-relay
+docker build --target prod -t ghcr.io/mstaicu/outbox-relay:dev-001 \
+  systems/platform/outbox-relay
 kind load docker-image ghcr.io/mstaicu/outbox-relay:dev-001 --name identity-dev
 ```
 
-To stop only the relay, run `kubectl delete -k systems/identity/outbox-relay/kustomize/overlays/local`.
+Stop only the relay with this command.
+
+```sh
+kubectl delete -k systems/identity/outbox-relay/kustomize/overlays/local
+```

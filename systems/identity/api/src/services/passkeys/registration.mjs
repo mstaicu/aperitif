@@ -1,68 +1,108 @@
 import credentialAddedSchema from "@mstaicu/identity-contracts/schemas/identity.credential.added.v1.schema.json" with { type: "json" };
 import principalRegisteredSchema from "@mstaicu/identity-contracts/schemas/identity.principal.registered.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
-import { verifyRegistrationResponse } from "@simplewebauthn/server";
+import {
+  generateRegistrationOptions,
+  verifyRegistrationResponse,
+} from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
 import { Ajv } from "ajv";
 import formats from "ajv-formats";
 import createError from "http-errors";
-import { randomUUID } from "node:crypto";
+import { hash, randomBytes, randomUUID } from "node:crypto";
 
 const ajv = formats.default(new Ajv());
 const validateCredentialAdded = ajv.compile(credentialAddedSchema);
 const validatePrincipalRegistered = ajv.compile(principalRegisteredSchema);
 
 /**
- * Commits the principal, first passkey and their outbox messages together.
- * @param {{ pool: import("pg").Pool, origin: string }} resources
- * @param {{ registration: import("@simplewebauthn/server").RegistrationResponseJSON }} args
+ * @param {{ pool: import("pg").Pool, webUrl: URL }} resources
+ */
+export async function beginPasskeyRegistration({ pool, webUrl }) {
+  const principalId = randomUUID();
+
+  const options = await generateRegistrationOptions({
+    authenticatorSelection: {
+      residentKey: "required",
+      userVerification: "required",
+    },
+    rpID: webUrl.hostname,
+    rpName: webUrl.hostname,
+    userID: Buffer.from(principalId),
+    userName: `Passkey ${principalId.slice(0, 8)}`,
+  });
+
+  await pool.query(
+    `
+      INSERT INTO passkey_challenges (challenge, principal_id)
+      VALUES ($1, $2)
+    `,
+    [options.challenge, principalId],
+  );
+
+  return options;
+}
+
+/**
+ * @param {{ pool: import("pg").Pool, webUrl: URL }} resources
+ * @param {{ challenge: string, credential: import("@simplewebauthn/server").RegistrationResponseJSON }} body
  */
 export async function completePasskeyRegistration(
-  { origin, pool },
-  { registration },
+  { pool, webUrl },
+  { challenge, credential: registration },
 ) {
-  let challenge;
-
+  let clientData;
   try {
-    ({ challenge } = decodeClientDataJSON(
-      registration.response.clientDataJSON,
-    ));
+    clientData = decodeClientDataJSON(registration.response.clientDataJSON);
   } catch {
-    throw new createError.BadRequest();
+    throw new createError.UnprocessableEntity();
   }
 
-  // Consume before the transaction so a failed registration cannot restore its proof.
+  if (clientData?.challenge !== challenge) {
+    throw new createError.UnprocessableEntity();
+  }
+
+  // Consume once, even if verification fails or the session rolls back.
   const {
-    rows: [registrationChallenge],
+    rows: [pendingChallenge],
   } = await pool.query(
     `
-      DELETE FROM passkey_registration_challenges
+      DELETE FROM passkey_challenges
       WHERE challenge = $1
-        AND expires_at > NOW()
+        AND principal_id IS NOT NULL
+        AND expires_at > clock_timestamp()
       RETURNING principal_id
     `,
     [challenge],
   );
 
-  if (!registrationChallenge) {
+  if (!pendingChallenge) throw new createError.UnprocessableEntity();
+
+  // Only same-origin ceremonies are supported.
+  const { crossOrigin = false, topOrigin } = clientData;
+  if (crossOrigin !== false || topOrigin !== undefined) {
     throw new createError.UnprocessableEntity();
   }
-
-  const { hostname, origin: expectedOrigin } = new URL(origin);
 
   const verification = await verifyRegistrationResponse({
     expectedChallenge: challenge,
-    expectedOrigin,
-    expectedRPID: hostname,
+    expectedOrigin: webUrl.origin,
+    expectedRPID: webUrl.hostname,
     response: registration,
-  }).catch(() => {
-    throw new createError.UnprocessableEntity();
-  });
+  }).catch(() => null);
 
-  if (!verification.verified) {
+  if (!verification?.verified) throw new createError.UnprocessableEntity();
+
+  const { credential } = verification.registrationInfo;
+  if (
+    credential.id !== registration.id ||
+    Buffer.byteLength(credential.id, "base64url") > 1023
+  ) {
     throw new createError.UnprocessableEntity();
   }
 
+  const sessionToken = randomBytes(32).toString("base64url");
+  const tokenHash = hash("sha256", sessionToken, "buffer");
   const client = await pool.connect();
 
   try {
@@ -76,33 +116,40 @@ export async function completePasskeyRegistration(
         VALUES ($1)
         RETURNING id, created_at
       `,
-      [registrationChallenge.principal_id],
+      [pendingChallenge.principal_id],
     );
-
-    const verifiedCredential = verification.registrationInfo.credential;
 
     const {
       rows: [passkey],
     } = await client.query(
       `
-        INSERT INTO passkey_credentials (principal_id, webauthn_credential_id, public_key, sign_count)
+        INSERT INTO passkey_credentials (
+          principal_id,
+          webauthn_credential_id,
+          public_key,
+          sign_count
+        )
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (webauthn_credential_id) DO NOTHING
         RETURNING id, created_at
       `,
-      [
-        principal.id,
-        verifiedCredential.id,
-        verifiedCredential.publicKey,
-        verifiedCredential.counter,
-      ],
+      [principal.id, credential.id, credential.publicKey, credential.counter],
     );
 
-    if (!passkey) {
-      throw new createError.UnprocessableEntity();
-    }
+    if (!passkey) throw new createError.UnprocessableEntity();
 
-    const principalRegisteredEvent = {
+    const {
+      rows: [session],
+    } = await client.query(
+      `
+        INSERT INTO sessions (token_hash, credential_id)
+        VALUES ($1, $2)
+        RETURNING EXTRACT(EPOCH FROM expires_at - statement_timestamp())::int AS expires_in
+      `,
+      [tokenHash, passkey.id],
+    );
+
+    const principalRegistered = {
       data: { principal_id: principal.id },
       id: randomUUID(),
       source: "/domains/identity",
@@ -111,11 +158,7 @@ export async function completePasskeyRegistration(
       type: "identity.principal.registered.v1",
     };
 
-    if (!validatePrincipalRegistered(principalRegisteredEvent)) {
-      throw new Error("INVALID_PRINCIPAL_REGISTERED_EVENT");
-    }
-
-    const credentialAddedEvent = {
+    const credentialAdded = {
       data: { credential_id: passkey.id, principal_id: principal.id },
       id: randomUUID(),
       source: "/domains/identity",
@@ -124,7 +167,10 @@ export async function completePasskeyRegistration(
       type: "identity.credential.added.v1",
     };
 
-    if (!validateCredentialAdded(credentialAddedEvent)) {
+    if (!validatePrincipalRegistered(principalRegistered)) {
+      throw new Error("INVALID_PRINCIPAL_REGISTERED_EVENT");
+    }
+    if (!validateCredentialAdded(credentialAdded)) {
       throw new Error("INVALID_CREDENTIAL_ADDED_EVENT");
     }
 
@@ -135,27 +181,28 @@ export async function completePasskeyRegistration(
       `
         INSERT INTO outbox_messages (id, subject, payload, headers)
         VALUES
-          ($1, $2, $3::jsonb, $4::jsonb),
-          ($5, $6, $7::jsonb, $4::jsonb)
+          ($1, $2, $3, $4),
+          ($5, $6, $7, $4)
       `,
       [
-        principalRegisteredEvent.id,
+        principalRegistered.id,
         "identity.event.principal.registered.v1",
-        principalRegisteredEvent,
+        principalRegistered,
         headers,
-        credentialAddedEvent.id,
+
+        credentialAdded.id,
         "identity.event.credential.added.v1",
-        credentialAddedEvent,
+        credentialAdded,
       ],
     );
 
     await client.query("COMMIT");
 
-    return { principalId: principal.id };
+    return { expires_in: session.expires_in, session_token: sessionToken };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    client.release(client.getTransactionStatus() !== "I");
   }
 }

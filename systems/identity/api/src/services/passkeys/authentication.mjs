@@ -1,104 +1,138 @@
-import { verifyAuthenticationResponse } from "@simplewebauthn/server";
+import {
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+} from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
 import createError from "http-errors";
+import { hash, randomBytes } from "node:crypto";
 
 /**
- * Verifies the passkey and updates its signature counter.
- * @param {{ origin: string, pool: import("pg").Pool }} resources
- * @param {import("@simplewebauthn/server").AuthenticationResponseJSON} authentication
+ * @param {{ pool: import("pg").Pool, webUrl: URL }} resources
+ */
+export async function beginPasskeyAuthentication({ pool, webUrl }) {
+  const options = await generateAuthenticationOptions({
+    rpID: webUrl.hostname,
+    userVerification: "required",
+  });
+
+  await pool.query("INSERT INTO passkey_challenges (challenge) VALUES ($1)", [
+    options.challenge,
+  ]);
+
+  return options;
+}
+
+/**
+ * @param {{ pool: import("pg").Pool, webUrl: URL }} resources
+ * @param {{ challenge: string, credential: import("@simplewebauthn/server").AuthenticationResponseJSON }} body
  */
 export async function completePasskeyAuthentication(
-  { origin, pool },
-  authentication,
+  { pool, webUrl },
+  { challenge, credential: authentication },
 ) {
-  let challenge;
-
+  let clientData;
   try {
-    ({ challenge } = decodeClientDataJSON(
-      authentication.response.clientDataJSON,
-    ));
+    clientData = decodeClientDataJSON(authentication.response.clientDataJSON);
   } catch {
-    throw new createError.BadRequest();
+    throw new createError.UnprocessableEntity();
   }
 
-  // Consume before the transaction so a failed authentication cannot restore its proof.
-  const { rowCount } = await pool.query(
+  if (clientData?.challenge !== challenge) {
+    throw new createError.UnprocessableEntity();
+  }
+
+  // Consume once, even if verification fails or the session rolls back.
+  const consumed = await pool.query(
     `
-      DELETE FROM passkey_authentication_challenges
+      DELETE FROM passkey_challenges
       WHERE challenge = $1
-        AND expires_at > NOW()
+        AND principal_id IS NULL
+        AND expires_at > clock_timestamp()
     `,
     [challenge],
   );
 
-  if (!rowCount) {
+  if (!consumed.rowCount) throw new createError.UnprocessableEntity();
+
+  // Only same-origin ceremonies are supported.
+  const { crossOrigin = false, topOrigin } = clientData;
+  if (crossOrigin !== false || topOrigin !== undefined) {
     throw new createError.UnprocessableEntity();
   }
 
+  const {
+    rows: [passkey],
+  } = await pool.query(
+    `
+      SELECT id, principal_id, public_key, sign_count
+      FROM passkey_credentials
+      WHERE webauthn_credential_id = $1
+    `,
+    [authentication.id],
+  );
+
+  if (!passkey) throw new createError.UnprocessableEntity();
+
+  if (
+    authentication.response.userHandle !==
+    Buffer.from(passkey.principal_id).toString("base64url")
+  ) {
+    throw new createError.UnprocessableEntity();
+  }
+
+  const verification = await verifyAuthenticationResponse({
+    credential: {
+      counter: Number(passkey.sign_count),
+      id: authentication.id,
+      publicKey: passkey.public_key,
+    },
+    expectedChallenge: challenge,
+    expectedOrigin: webUrl.origin,
+    expectedRPID: webUrl.hostname,
+    response: authentication,
+  }).catch(() => null);
+
+  if (!verification?.verified) throw new createError.UnprocessableEntity();
+
+  const { newCounter } = verification.authenticationInfo;
+  const sessionToken = randomBytes(32).toString("base64url");
+  const tokenHash = hash("sha256", sessionToken, "buffer");
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
 
-    const {
-      rows: [storedCredential],
-    } = await client.query(
-      `
-        SELECT principal_id, public_key, sign_count
-        FROM passkey_credentials
-        WHERE webauthn_credential_id = $1
-        FOR NO KEY UPDATE
-      `,
-      [authentication.id],
-    );
-
-    if (
-      !storedCredential ||
-      authentication.response.userHandle !==
-        Buffer.from(storedCredential.principal_id).toString("base64url")
-    ) {
-      throw new createError.UnprocessableEntity();
-    }
-
-    const { hostname, origin: expectedOrigin } = new URL(origin);
-
-    const authenticationVerification = await verifyAuthenticationResponse({
-      credential: {
-        counter: Number(storedCredential.sign_count),
-        id: authentication.id,
-        publicKey: storedCredential.public_key,
-      },
-      expectedChallenge: challenge,
-      expectedOrigin,
-      expectedRPID: hostname,
-      response: authentication,
-    }).catch(() => {
-      throw new createError.UnprocessableEntity();
-    });
-
-    if (!authenticationVerification.verified) {
-      throw new createError.UnprocessableEntity();
-    }
-
-    await client.query(
+    // Another login may have advanced the counter. Some keys always report 0.
+    const { rowCount } = await client.query(
       `
         UPDATE passkey_credentials
         SET sign_count = $2
-        WHERE webauthn_credential_id = $1
+        WHERE id = $1
+          AND (sign_count = 0 OR sign_count < $2)
       `,
-      [
-        authentication.id,
-        authenticationVerification.authenticationInfo.newCounter,
-      ],
+      [passkey.id, newCounter],
+    );
+
+    if (!rowCount) throw new createError.UnprocessableEntity();
+
+    const {
+      rows: [session],
+    } = await client.query(
+      `
+        INSERT INTO sessions (token_hash, credential_id)
+        VALUES ($1, $2)
+        RETURNING EXTRACT(EPOCH FROM expires_at - statement_timestamp())::int AS expires_in
+      `,
+      [tokenHash, passkey.id],
     );
 
     await client.query("COMMIT");
 
-    return { principalId: storedCredential.principal_id };
+    return { expires_in: session.expires_in, session_token: sessionToken };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
-    client.release();
+    client.release(client.getTransactionStatus() !== "I");
   }
 }

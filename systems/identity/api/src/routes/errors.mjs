@@ -26,53 +26,44 @@ export const ErrorResponse = {
  * @param {import("fastify").FastifyReply} reply
  */
 export function errorHandler(error, request, reply) {
+  const { code = "", statusCode } = error;
+  const databaseError = error instanceof DatabaseError;
   let status = 500;
 
-  if (error instanceof DatabaseError) {
-    if (
-      error.code?.startsWith("08") ||
-      ["57P01", "57P03", "53300"].includes(error.code ?? "")
-    ) {
+  if (databaseError) {
+    // Connection errors, shutdown, startup and too many connections.
+    if (code.startsWith("08") || ["57P01", "57P03", "53300"].includes(code)) {
       status = 503;
     }
-  } else if (
-    ["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT"].includes(error.code ?? "")
-  ) {
+  } else if (["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT"].includes(code)) {
     status = 503;
   } else if (
-    typeof error.statusCode === "number" &&
-    Number.isInteger(error.statusCode) &&
-    error.statusCode >= 400 &&
-    error.statusCode <= 599 &&
-    STATUS_CODES[error.statusCode]
+    typeof statusCode === "number" &&
+    statusCode >= 400 &&
+    STATUS_CODES[statusCode]
   ) {
-    status = error.statusCode;
+    status = statusCode;
   }
 
-  if (status === 401) reply.header("WWW-Authenticate", "Bearer");
-
-  if (status >= 500) {
-    request.log.error(
-      error instanceof DatabaseError || status === 503
-        ? { code: error.code, error: error.name }
-        : { err: error },
-      "request failed",
+  if (status === 401) {
+    const bearer = /^Bearer +\S+$/i.test(request.headers.authorization ?? "");
+    reply.header(
+      "WWW-Authenticate",
+      bearer ? 'Bearer error="invalid_token"' : "Bearer",
     );
   }
 
-  const phrase = STATUS_CODES[status];
+  if (databaseError || status === 503) {
+    request.log.error({ code, error: error.name }, "request failed");
+  } else if (status >= 500) {
+    request.log.error({ err: error }, "request failed");
+  }
 
+  const phrase = STATUS_CODES[status];
   return reply
     .header("Cache-Control", "no-store")
     .code(status)
-    .send({
-      error: phrase,
-      message:
-        status < 500 && createError.isHttpError(error) && error.expose
-          ? error.message
-          : phrase,
-      statusCode: status,
-    });
+    .send({ error: phrase, message: phrase, statusCode: status });
 }
 
 /**

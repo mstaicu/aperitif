@@ -7,13 +7,9 @@ CREATE TABLE principals (
 CREATE TABLE accounts (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 
-    name text NOT NULL
-        CHECK (char_length(name) BETWEEN 1 AND 160),
+    name text NOT NULL CHECK (name <> ''),
 
-    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-
-    version bigint NOT NULL DEFAULT 1
-        CHECK (version BETWEEN 1 AND 9007199254740991)
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
 CREATE TABLE account_roles (
@@ -23,13 +19,8 @@ CREATE TABLE account_roles (
 CREATE TABLE account_memberships (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 
-    account_id uuid NOT NULL
-        REFERENCES accounts(id)
-        ON DELETE CASCADE,
-
-    principal_id uuid NOT NULL
-        REFERENCES principals(id)
-        ON DELETE CASCADE,
+    account_id uuid NOT NULL REFERENCES accounts(id),
+    principal_id uuid NOT NULL REFERENCES principals(id),
 
     created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
 
@@ -67,43 +58,23 @@ CREATE TABLE passkey_credentials (
     created_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
-CREATE TABLE passkey_registration_challenges (
+CREATE TABLE passkey_challenges (
     challenge text PRIMARY KEY,
 
-    principal_id uuid NOT NULL,
-
-    expires_at timestamptz NOT NULL
-        DEFAULT now() + INTERVAL '2 minutes'
-);
-
-CREATE TABLE passkey_authentication_challenges (
-    challenge text PRIMARY KEY,
+    -- Registration reserves a new principal ID. Sign-in discovers the principal.
+    principal_id uuid,
 
     expires_at timestamptz NOT NULL
         DEFAULT now() + INTERVAL '2 minutes'
 );
 
 CREATE TABLE sessions (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    token_hash bytea PRIMARY KEY,
 
-    principal_id uuid NOT NULL
-        REFERENCES principals(id)
-        ON DELETE CASCADE,
-
-    token_hash bytea NOT NULL UNIQUE,
-
-    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    credential_id uuid NOT NULL REFERENCES passkey_credentials(id),
 
     expires_at timestamptz NOT NULL
-);
-
-CREATE TABLE oidc_artifacts (
-    kind text NOT NULL,
-    id text NOT NULL,
-    payload jsonb NOT NULL,
-    expires_at timestamptz NOT NULL,
-
-    PRIMARY KEY (kind, id)
+        DEFAULT statement_timestamp() + INTERVAL '1 hour'
 );
 
 CREATE TABLE outbox_messages (

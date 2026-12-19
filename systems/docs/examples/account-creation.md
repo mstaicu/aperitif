@@ -8,6 +8,6 @@
 | The relay publishes either message | JetStream acknowledges publication before the relay removes that row. |
 | Analytics receives the account-created event twice | Count the creation once using the CloudEvent source and ID. |
 | A product receives a duplicate or older membership snapshot | Keep the stored roles and revision. |
-| A principal requests an account-owned resource | The product checks its membership projection for the principal and the resource’s account, then checks whether the projected roles permit the operation. A missing membership denies access. |
+| A product uses a membership projection to authorize an account-owned resource | It checks the caller's membership and roles for the resource's account. A missing membership denies access. |
 
 Follow the [account transaction](../../identity/api/src/services/accounts/create.mjs), [message examples](../../identity/contracts/examples/), and [relay](../../platform/outbox-relay/src/relay.mjs).

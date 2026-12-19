@@ -1,0 +1,60 @@
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: #f5f2eb;
+  color: #14110f;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+
+main {
+  width: min(22rem, 88vw);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2.25rem;
+  letter-spacing: -0.05em;
+}
+
+button {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid #14110f;
+  border-radius: 2rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  background: #14110f;
+  color: white;
+}
+
+#logout {
+  background: transparent;
+  color: inherit;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+[role="alert"] {
+  color: #932c0e;
+}
+
+input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+  padding: 0.65rem;
+  font: inherit;
+}
+
+li {
+  overflow-wrap: anywhere;
+}

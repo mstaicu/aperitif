@@ -3,7 +3,6 @@ kind: Config
 
 metadata:
   name: identity
-
 requires:
   - path: api/skaffold.yaml
-  - path: ui/skaffold.yaml
+  - path: web/skaffold.yaml

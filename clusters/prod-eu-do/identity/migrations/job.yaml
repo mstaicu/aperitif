@@ -1,0 +1,7 @@
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: migrations
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled

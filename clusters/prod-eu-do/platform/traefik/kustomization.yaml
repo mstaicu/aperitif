@@ -6,9 +6,5 @@ namespace: traefik
 resources:
   - namespace.yaml
   - ../../../../systems/platform/traefik/kustomize/overlays/production
-  - acme-pvc.yaml
-  - cloudflare-dns-token-secret.sops.yaml
   - service.yaml
-
-patches:
-  - path: deployment.yaml
+  - origin-tls-secret.sops.yaml

@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+        - name: web
+          envFrom:
+            - configMapRef:
+                name: web
+
+          env:
+            - name: IDENTITY_API_ORIGIN
+              value: http://api:3000
+
+            - name: NODE_OPTIONS
+              value: >-
+                --experimental-loader=@opentelemetry/instrumentation/hook.mjs
+            - name: OTEL_SERVICE_NAME
+              value: identity-web
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.otel:4318
+            - name: OTEL_LOGS_EXPORTER
+              value: none
+
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000

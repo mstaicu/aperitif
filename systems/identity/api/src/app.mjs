@@ -1,20 +1,18 @@
+import swagger from "@fastify/swagger";
+import swaggerUI from "@fastify/swagger-ui";
 import { TypeBoxValidatorCompiler } from "@fastify/type-provider-typebox";
 import Fastify, { LogController } from "fastify";
-import { createLocalJWKSet } from "jose";
 
 import { errorHandler, notFoundHandler } from "./routes/errors.mjs";
-import jwksRoutes from "./routes/jwks.mjs";
 import probes from "./routes/probes.mjs";
-import v1 from "./routes/v1/index.mjs";
+import accounts from "./routes/v1/accounts/routes.mjs";
+import passkeys from "./routes/v1/passkeys/routes.mjs";
+import sessions from "./routes/v1/sessions/routes.mjs";
 
 /**
- * @param {{
- *   pool: import("pg").Pool,
- *   origin: string,
- *   jwt: import("./jwks.mjs").JwtKeys,
- * }} dependencies
+ * @param {{ pool: import("pg").Pool, webUrl: URL }} dependencies
  */
-export function buildApp({ jwt: { jwks, signingKey }, origin, pool }) {
+export function buildApp({ pool, webUrl }) {
   const app = Fastify({
     logController: new LogController({ disableRequestLogging: true }),
     logger: true,
@@ -24,14 +22,26 @@ export function buildApp({ jwt: { jwks, signingKey }, origin, pool }) {
   app.setErrorHandler(errorHandler);
 
   app.register(probes, { pool });
-  app.register(jwksRoutes, { jwks });
-  app.register(v1, {
-    jwks: createLocalJWKSet(jwks),
-    origin,
-    pool,
-    prefix: "/v1",
-    signingKey,
+
+  app.register(swagger, {
+    openapi: {
+      components: {
+        securitySchemes: {
+          sessionTokenAuth: {
+            description: "Opaque session token",
+            scheme: "bearer",
+            type: "http",
+          },
+        },
+      },
+      info: { title: "Identity", version: "v1" },
+    },
   });
+
+  app.register(passkeys, { pool, prefix: "/identity/v1", webUrl });
+  app.register(sessions, { pool });
+  app.register(accounts, { pool, prefix: "/identity/v1" });
+  app.register(swaggerUI, { routePrefix: "/identity/v1/docs" });
 
   return app;
 }

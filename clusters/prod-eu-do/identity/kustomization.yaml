@@ -8,4 +8,4 @@ resources:
   - api/flux.yaml
   - outbox-relay/flux.yaml
   - cleanup/flux.yaml
-  - ui/flux.yaml
+  - web/flux.yaml

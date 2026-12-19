@@ -11,15 +11,97 @@ Platform supplies shared infrastructure and the outbox relay executable. Each pu
 - The telemetry agent reads node-local logs and kubelet metrics. The gateway receives application telemetry and collects cluster-wide state.
 - The Collector and OpenObserve share the `otel` namespace. Applications send telemetry to `otel-collector.otel`. Each installation configures the gateway's export destination and credentials.
 
+## Install Traefik
+
+Both overlays install the [CRDs](../traefik/kustomize/base/crds.yaml)
+from the shared base. For local routing, run
+
+```sh
+kubectl apply -k systems/platform/traefik/kustomize/overlays/local
+```
+
+If the first install reports an unknown `Middleware` kind, rerun the same command.
+Direct Identity Web port forwarding needs neither Traefik nor its CRDs.
+Deleting the overlay also deletes the cluster-wide CRDs and every instance
+of those resources across all namespaces.
+
+When upgrading Traefik, update the image, copy the matching
+[upstream CRDs](https://github.com/traefik/traefik/blob/v3.8.3/docs/content/reference/dynamic-configuration/kubernetes-crd-definition-v1.yml)
+into the base and check both overlays against the
+[upstream RBAC](https://github.com/traefik/traefik/blob/v3.8.3/docs/content/reference/dynamic-configuration/kubernetes-crd-rbac.yml).
+Traefik reads Secrets cluster-wide.
+
+## Calling domain APIs from Web
+
+Product Web servers call their protected APIs through `http://gateway.traefik.svc`
+in both environments. Identity Web calls its own API directly.
+
+| Environment | External API | Internal API |
+| --- | --- | --- |
+| Local | Port-forward or load balancer to port 80 | ClusterIP port 80 |
+| Production | Cloudflare → load balancer → HTTPS port 443 | ClusterIP port 80 |
+
+Each domain owns its routes. Identity exposes only `/identity` and its
+descendants on the public hosts. Traefik calls the Identity API Service
+directly to verify sessions.
+
+- Locally, use an Ingress with `ingressClassName: traefik`. Both hosts can
+  share port 80. The middleware annotation for protected paths is
+  `traefik.ingress.kubernetes.io/router.middlewares: traefik-identity@kubernetescrd`.
+- In production, use separate IngressRoutes. Public routes use
+  `entryPoints: [https]` and `tls: {}` as in [Identity](../../../clusters/prod-eu-do/identity/api/ingressroute.yaml).
+  Internal routes match `gateway.traefik.svc` on `entryPoints: [http]` without TLS.
+- For a [protected API](../../identity/docs/README.md#protect-a-domain-api),
+  define the [authentication middleware](../traefik/kustomize/overlays/production/middlewares.yaml)
+  in the API namespace. Use `middlewares: [{name: identity}]` on both routes.
+  Only the platform installs Traefik RBAC.
+- Public pages can omit authentication. For anonymous APIs, use
+  `strip-credentials` alone to remove cookies and bearer tokens and set
+  `Cache-Control: no-store`.
+
+In each domain that trusts the gateway principal, allow API ingress only
+from Traefik. Use one peer so both selectors must match. For example, on
+the API's NetworkPolicy:
+
+```yaml
+ingress:
+  - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: traefik
+        podSelector:
+          matchLabels:
+            app: traefik
+    ports:
+      - port: 3000
+```
+
+Allow Web egress to the gateway it uses, plus DNS and required telemetry.
+Verify that direct requests to both the API Service and pod IP fail.
+Policies are additive and require a network plugin
+that enforces them. Identity Web can call its own API because Identity
+validates the session itself.
+
+Internal HTTP is plaintext until workload encryption is enabled. When
+adding Linkerd, use distinct workload identities, allow the proxy and
+control-plane ports in NetworkPolicies and require authenticated callers
+on internal routes. Test the public HTTPS listener independently.
+
 ## Examples
 
 | When | Expected result |
 | --- | --- |
 | Publication succeeds but the relay exits before committing the deletion | The row remains eligible for retry with the same message ID. |
 | Another transaction holds every pending row | The relay skips locked rows and polls again in one second. |
-| A developer exercises Identity through a forwarded UI port | The test can run with Postgres, the API, and the UI. |
+| A developer tests Identity sign-in through forwarded ports | Forward [Identity Web](../../identity/docs/run-locally.md#local-ingress) with Postgres and Identity API running. |
 
-To test local Ingress routes, run `kubectl -n traefik port-forward deployment/traefik 8080:80`. For the dashboard, forward `9000:8080` on the same Deployment and open `http://localhost:9000/dashboard/`.
+For local routes, follow the [Identity port-forward instructions](../../identity/docs/run-locally.md#local-ingress).
+
+Both Traefik overlays enable the dashboard and API on port 8080 without
+application authentication. Neither Service publishes this port. Enforce
+NetworkPolicy and restrict pod port-forward permissions. To inspect one
+replica, run `kubectl -n traefik port-forward deployment/traefik 8080:8080`
+and open `http://localhost:8080/dashboard/`.
 
 To start OpenObserve or the Collector locally, run these commands from that component's `kustomize/overlays/local/` directory.
 

@@ -5,14 +5,13 @@ namespace: identity
 
 resources:
   - ../../base
+  - ingress.yaml
   - database-secret.yaml
-  - jwt-signing-keys-secret.yaml
+
+configMapGenerator:
+  - name: api
+    literals:
+      - WEB_ORIGIN=http://tma.localhost
 
 patches:
   - path: deployment.yaml
-
-configMapGenerator:
-  - name: api-config
-    literals:
-      - ORIGIN=http://localhost:8080
-      - JWT_SIGNING_KID=local-2026-09-30

@@ -6,6 +6,10 @@ namespace: traefik
 resources:
   - namespace.yaml
   - ../../base
+  - rbac.yaml
+  - gateway.yaml
+  - networkpolicy.yaml
+  - middlewares.yaml
 
 patches:
   - path: deployment.yaml

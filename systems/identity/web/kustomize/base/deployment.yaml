@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      automountServiceAccountToken: false
+
+      containers:
+        - name: web
+          image: ghcr.io/mstaicu/identity-web
+
+          # Keep serving while ingress and Service endpoints drain.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+
+          ports:
+            - containerPort: 3000
+              name: http

@@ -5,4 +5,6 @@ namespace: identity
 
 resources:
   - ../../base
-  - admin-password-secret.yaml
+
+patches:
+  - path: deployment.yaml

@@ -4,4 +4,3 @@ kind: Kustomization
 resources:
   - platform
   - identity
-  - image-update-automation.yaml
