@@ -7,5 +7,9 @@ resources:
   - ../../base
   - database-secret.yaml
 
+images:
+  - name: outbox-relay
+    newTag: dev
+
 patches:
   - path: deployment.yaml

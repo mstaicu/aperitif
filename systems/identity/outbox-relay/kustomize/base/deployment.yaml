@@ -19,7 +19,7 @@ spec:
 
       containers:
         - name: outbox-relay
-          image: ghcr.io/mstaicu/outbox-relay
+          image: outbox-relay
           env:
             - name: DATABASE_URL
               valueFrom:

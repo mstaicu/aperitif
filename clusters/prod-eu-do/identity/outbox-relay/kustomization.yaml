@@ -8,5 +8,6 @@ resources:
   - database-secret.sops.yaml
 
 images:
-  - name: ghcr.io/mstaicu/outbox-relay
+  - name: outbox-relay
+    newName: ghcr.io/mstaicu/aperitif/outbox-relay
     digest: ""

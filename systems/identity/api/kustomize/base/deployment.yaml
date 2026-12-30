@@ -16,7 +16,7 @@ spec:
 
       containers:
         - name: api
-          image: ghcr.io/mstaicu/identity-api
+          image: identity-api
 
           # Keep serving while ingress and Service endpoints drain.
           lifecycle:

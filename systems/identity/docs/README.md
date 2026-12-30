@@ -17,8 +17,9 @@ or scripts. A separate installation needs its own origins and database.
    enforces the two-minute expiry. The API consumes a matching challenge
    once, even if verification fails. It checks the relying party, origin
    and user verification.
-3. Registration commits the principal, passkey, session and two outbox messages
-   together. Login commits the counter update and new session together.
+3. Registration commits the principal, passkey and session together.
+   Login commits the counter update and new session together.
+   Both operations stay within Identity.
    If the registration response is lost, try logging in with the saved passkey.
 4. The API returns `session_token` and `expires_in` to Web. Web sets the
    host-only `__Host-session` cookie with `Path=/`, `Secure`, `HttpOnly` and
@@ -87,24 +88,50 @@ passkey sign-in stays public and logout can receive the original bearer.
 
 Registration leaves the account list empty. Creating an account at
 `/identity/accounts` commits the account, membership, `account.owner` role,
-account creation event and membership snapshot together. Domains can use
-the snapshots to maintain local membership data for authorization.
+account creation event and membership snapshot together. The event's
+`data.principal_id` records who created the account. Each domain determines
+current access from the latest membership state and its own policies.
+
+### Membership removal (proposal)
+
+Identity does not yet support removal. Removing a membership must revoke
+access granted through it. A membership with no roles still exists.
+
+Consumers must preserve removals when rebuilding their projections. For
+example, once a consumer processes removal at revision 2, replaying an
+owner snapshot from revision 1 must never restore access.
+
+Before implementation, decide how to represent removal, whether a returning
+member keeps the same membership ID and which previous roles, if any, carry
+over.
 
 ## Message contracts
 
-Identity validates messages with Ajv before writing them to the outbox.
-Consumers can use a JSON Schema validator in their own language.
+Identity publishes account creation and membership snapshots under the
+[domain contract rules](../../docs/README.md#message-contracts). The API
+validates each message before writing it to the outbox. Consumers can use a
+Draft 7 validator in their own language with `date-time` validation enabled.
 
-- [Catalog and replay instructions](../contracts/asyncapi.yaml)
-- [Example messages](../contracts/examples/)
+- [AsyncAPI catalog](../contracts/asyncapi.yaml)
+- [Account creation schema and example](../contracts/schemas/identity.event.account.created.v1.schema.json)
+- [Membership snapshot schema and example](../contracts/schemas/identity.snapshot.membership.v1.schema.json)
 
-To publish, bump `version` in `contracts/package.json` and `info.version` in the
-catalog together. Merging the manifest change to `master` publishes the package
-tarball under `identity-contracts/v<version>`. Consumers pin that release asset.
+### Rebuild a membership projection
+
+JetStream can replay only retained messages. A complete rebuild requires
+the latest snapshot for every membership. If any are missing, have Identity
+re-export them before relying on the projection.
+
+1. Create a JetStream consumer on `IDENTITY_SNAPSHOTS` with `DeliverAll`
+   and filter for `identity.snapshot.membership.v1`.
+2. Insert missing memberships by `data.id`. In the database write, replace
+   an existing membership only if the incoming `data.version` is higher.
+3. Acknowledge each message after the transaction commits.
 
 ## References
 
 - [Run and test Identity locally](run-locally.md)
+- [Publish Identity contracts](development-and-release.md#publish-identity-contracts)
 - [Development and release criteria](development-and-release.md)
 - [Same-domain browser sessions, RFC 10017 §7.1](https://www.rfc-editor.org/rfc/rfc10017.html#section-7.1)
 - [WebAuthn ceremonies](https://www.w3.org/TR/webauthn-3/#sctn-rp-operations)

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "identity.event.account.created.v1",
+  "description": "The principal identified by data.principal_id created the account and became its first owner.",
+  "type": "object",
+  "required": ["specversion", "id", "source", "type", "time", "data"],
+  "properties": {
+    "specversion": { "type": "string", "const": "1.0" },
+    "id": { "$ref": "#/definitions/uuid" },
+    "source": { "type": "string", "const": "/domains/identity" },
+    "type": { "type": "string", "const": "identity.event.account.created.v1" },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the account was created."
+    },
+    "datacontenttype": { "type": "string", "const": "application/json" },
+    "data": {
+      "type": "object",
+      "required": ["account_id", "principal_id"],
+      "properties": {
+        "account_id": { "$ref": "#/definitions/uuid" },
+        "principal_id": { "$ref": "#/definitions/uuid" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    }
+  },
+  "examples": [
+    {
+      "specversion": "1.0",
+      "id": "018f7300-8e2f-7000-8d25-00000000012f",
+      "source": "/domains/identity",
+      "type": "identity.event.account.created.v1",
+      "time": "2026-10-30T09:00:00.000Z",
+      "data": {
+        "account_id": "018f7300-8e2f-7000-8d25-4cfe3d258e08",
+        "principal_id": "018f7300-8e2f-7000-8d25-4cfe3d258e07"
+      }
+    }
+  ]
+}

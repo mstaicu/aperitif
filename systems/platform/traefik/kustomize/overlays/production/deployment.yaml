@@ -21,15 +21,16 @@ spec:
             # Keep accepting requests while Kubernetes removes terminating endpoints.
             - --entrypoints.http.address=:80
             - --entrypoints.http.transport.lifecycle.requestacceptgracetimeout=5s
-            - --entrypoints.http.http.middlewares=traefik-strip-principal@kubernetescrd
+            - --entrypoints.http.http.middlewares=traefik_strip-principal@kubernetescrd
 
             - --entrypoints.https.address=:443
             - --entrypoints.https.transport.lifecycle.requestacceptgracetimeout=5s
-            - --entrypoints.https.http.middlewares=traefik-strip-principal@kubernetescrd
+            - --entrypoints.https.http.middlewares=traefik_strip-principal@kubernetescrd
 
             - --api.insecure=true
             - --ping=true
 
+            - --providers.kubernetescrd.safenaming=true
             - --providers.kubernetescrd.defaulttlsresourcesnamespace=traefik
 
             - --log.format=json

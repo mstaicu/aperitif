@@ -8,7 +8,7 @@ build:
     push: false
 
   artifacts:
-    - image: ghcr.io/mstaicu/identity-web
+    - image: identity-web
       context: .
       docker:
         dockerfile: Dockerfile

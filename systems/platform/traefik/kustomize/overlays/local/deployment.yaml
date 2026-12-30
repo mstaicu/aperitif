@@ -16,12 +16,12 @@ spec:
             - --global.aliasheadersstrategy=delete
 
             - --entrypoints.http.address=:80
-            - --entrypoints.http.http.middlewares=traefik-strip-principal@kubernetescrd
+            - --entrypoints.http.http.middlewares=traefik_strip-principal@kubernetescrd
 
             - --api.insecure=true
             - --ping=true
 
-            - --providers.kubernetescrd=true
+            - --providers.kubernetescrd.safenaming=true
             - --providers.kubernetesingress.ingressclass=traefik
             - --providers.kubernetesingress.strictprefixmatching=true
 

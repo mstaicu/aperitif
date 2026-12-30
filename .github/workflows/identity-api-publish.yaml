@@ -11,15 +11,16 @@ permissions:
   contents: read
   packages: write
 
-env:
-  IMAGE: ghcr.io/mstaicu/identity-api:${{ github.sha }}
-
 jobs:
   publish:
     runs-on: ubuntu-24.04
 
     steps:
       - uses: docker/setup-buildx-action@v4.2.0
+
+      - name: Set image
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/identity-api:${GITHUB_SHA}" >> "$GITHUB_ENV"
 
       - name: Build
         uses: docker/build-push-action@v7.3.0

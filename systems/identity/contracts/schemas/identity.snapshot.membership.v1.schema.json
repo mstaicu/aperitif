@@ -1,0 +1,64 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "identity.snapshot.membership.v1",
+  "description": "The complete membership of a principal in an account at one revision.",
+  "type": "object",
+  "required": ["specversion", "id", "source", "type", "data"],
+  "properties": {
+    "specversion": { "type": "string", "const": "1.0" },
+    "id": { "$ref": "#/definitions/uuid" },
+    "source": { "type": "string", "const": "/domains/identity" },
+    "type": { "type": "string", "const": "identity.snapshot.membership.v1" },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the snapshot was produced. Use data.version for ordering."
+    },
+    "datacontenttype": { "type": "string", "const": "application/json" },
+    "data": {
+      "type": "object",
+      "required": ["id", "account_id", "principal_id", "roles", "version"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "account_id": { "$ref": "#/definitions/uuid" },
+        "principal_id": { "$ref": "#/definitions/uuid" },
+        "roles": {
+          "type": "array",
+          "description": "Unordered set of current Identity roles. An empty set still represents a membership.",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "version": {
+          "type": "integer",
+          "description": "Compare revisions only for the same membership.",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-7][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    }
+  },
+  "examples": [
+    {
+      "specversion": "1.0",
+      "id": "018f7300-8e2f-7000-8d25-4cfe3d258e11",
+      "source": "/domains/identity",
+      "type": "identity.snapshot.membership.v1",
+      "data": {
+        "id": "018f7300-8e2f-7000-8d25-4cfe3d258e10",
+        "account_id": "018f7300-8e2f-7000-8d25-4cfe3d258e08",
+        "principal_id": "018f7300-8e2f-7000-8d25-4cfe3d258e07",
+        "roles": ["account.owner"],
+        "version": 1
+      }
+    }
+  ]
+}

@@ -1,19 +1,10 @@
-import credentialAddedSchema from "@mstaicu/identity-contracts/schemas/identity.credential.added.v1.schema.json" with { type: "json" };
-import principalRegisteredSchema from "@mstaicu/identity-contracts/schemas/identity.principal.registered.v1.schema.json" with { type: "json" };
-import { context, propagation } from "@opentelemetry/api";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
 import { decodeClientDataJSON } from "@simplewebauthn/server/helpers";
-import { Ajv } from "ajv";
-import formats from "ajv-formats";
 import createError from "http-errors";
 import { hash, randomBytes, randomUUID } from "node:crypto";
-
-const ajv = formats.default(new Ajv());
-const validateCredentialAdded = ajv.compile(credentialAddedSchema);
-const validatePrincipalRegistered = ajv.compile(principalRegisteredSchema);
 
 /**
  * @param {{ pool: import("pg").Pool, webUrl: URL }} resources
@@ -108,16 +99,9 @@ export async function completePasskeyRegistration(
   try {
     await client.query("BEGIN");
 
-    const {
-      rows: [principal],
-    } = await client.query(
-      `
-        INSERT INTO principals (id)
-        VALUES ($1)
-        RETURNING id, created_at
-      `,
-      [pendingChallenge.principal_id],
-    );
+    await client.query("INSERT INTO principals (id) VALUES ($1)", [
+      pendingChallenge.principal_id,
+    ]);
 
     const {
       rows: [passkey],
@@ -131,9 +115,14 @@ export async function completePasskeyRegistration(
         )
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (webauthn_credential_id) DO NOTHING
-        RETURNING id, created_at
+        RETURNING id
       `,
-      [principal.id, credential.id, credential.publicKey, credential.counter],
+      [
+        pendingChallenge.principal_id,
+        credential.id,
+        credential.publicKey,
+        credential.counter,
+      ],
     );
 
     if (!passkey) throw new createError.UnprocessableEntity();
@@ -147,53 +136,6 @@ export async function completePasskeyRegistration(
         RETURNING EXTRACT(EPOCH FROM expires_at - statement_timestamp())::int AS expires_in
       `,
       [tokenHash, passkey.id],
-    );
-
-    const principalRegistered = {
-      data: { principal_id: principal.id },
-      id: randomUUID(),
-      source: "/domains/identity",
-      specversion: "1.0",
-      time: principal.created_at.toISOString(),
-      type: "identity.principal.registered.v1",
-    };
-
-    const credentialAdded = {
-      data: { credential_id: passkey.id, principal_id: principal.id },
-      id: randomUUID(),
-      source: "/domains/identity",
-      specversion: "1.0",
-      time: passkey.created_at.toISOString(),
-      type: "identity.credential.added.v1",
-    };
-
-    if (!validatePrincipalRegistered(principalRegistered)) {
-      throw new Error("INVALID_PRINCIPAL_REGISTERED_EVENT");
-    }
-    if (!validateCredentialAdded(credentialAdded)) {
-      throw new Error("INVALID_CREDENTIAL_ADDED_EVENT");
-    }
-
-    const headers = { "Content-Type": "application/cloudevents+json" };
-    propagation.inject(context.active(), headers);
-
-    await client.query(
-      `
-        INSERT INTO outbox_messages (id, subject, payload, headers)
-        VALUES
-          ($1, $2, $3, $4),
-          ($5, $6, $7, $4)
-      `,
-      [
-        principalRegistered.id,
-        "identity.event.principal.registered.v1",
-        principalRegistered,
-        headers,
-
-        credentialAdded.id,
-        "identity.event.credential.added.v1",
-        credentialAdded,
-      ],
     );
 
     await client.query("COMMIT");

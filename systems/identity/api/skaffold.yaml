@@ -9,7 +9,7 @@ build:
     push: false
 
   artifacts:
-    - image: ghcr.io/mstaicu/identity-api
+    - image: identity-api
       context: .
       docker:
         dockerfile: Dockerfile

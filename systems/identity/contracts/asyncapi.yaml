@@ -2,14 +2,13 @@ asyncapi: 3.1.0
 
 info:
   title: Identity
-  version: 2.0.0-alpha.3
+  version: 2.0.0-alpha.4
   description: |
-    Identity publishes structured CloudEvents on NATS. Files in examples/ are named for their CloudEvent type.
+    Identity publishes structured CloudEvents on NATS. Each event's type is
+    its NATS subject. The pair (source, id) identifies a message. Retries
+    preserve its identity and content. Messages may arrive more than once
+    and in any order.
 
-    To rebuild a membership projection from retained history, start a new JetStream consumer on
-    IDENTITY_SNAPSHOTS with DeliverAll and filter for identity.snapshot.membership.v1.
-    All memberships share that subject. Insert each missing membership by data.id and update it
-    only when data.version is greater than the stored revision. Acknowledge after commit.
 defaultContentType: application/cloudevents+json
 
 channels:
@@ -21,49 +20,28 @@ channels:
         payload:
           schemaFormat: application/schema+json;version=draft-07
           schema:
-            $ref: "./schemas/identity.account.created.v1.schema.json"
-  credentialAddedV1:
-    address: identity.event.credential.added.v1
-    messages:
-      credentialAddedV1:
-        summary: Identity recorded a verified passkey for the principal.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.credential.added.v1.schema.json"
+            $ref: "./schemas/identity.event.account.created.v1.schema.json"
+
   membershipSnapshotV1:
     address: identity.snapshot.membership.v1
     messages:
       membershipSnapshotV1:
-        summary: Complete membership and roles. Apply only newer revisions for the same membership.
+        summary: Complete membership and roles at a specific revision.
+        description: |
+          Identify each membership by data.id. For the same membership,
+          a higher data.version supersedes all earlier revisions.
         payload:
           schemaFormat: application/schema+json;version=draft-07
           schema:
-            $ref: "./schemas/identity.membership.snapshot.v1.schema.json"
-  principalRegisteredV1:
-    address: identity.event.principal.registered.v1
-    messages:
-      principalRegisteredV1:
-        summary: Identity created the principal after verifying their first passkey.
-        payload:
-          schemaFormat: application/schema+json;version=draft-07
-          schema:
-            $ref: "./schemas/identity.principal.registered.v1.schema.json"
+            $ref: "./schemas/identity.snapshot.membership.v1.schema.json"
 
 operations:
   sendAccountCreatedV1:
     action: send
     channel:
       $ref: "#/channels/accountCreatedV1"
-  sendCredentialAddedV1:
-    action: send
-    channel:
-      $ref: "#/channels/credentialAddedV1"
+
   sendMembershipSnapshotV1:
     action: send
     channel:
       $ref: "#/channels/membershipSnapshotV1"
-  sendPrincipalRegisteredV1:
-    action: send
-    channel:
-      $ref: "#/channels/principalRegisteredV1"

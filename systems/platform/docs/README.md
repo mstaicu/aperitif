@@ -46,8 +46,9 @@ descendants on the public hosts. Traefik calls the Identity API Service
 directly to verify sessions.
 
 - Locally, use an Ingress with `ingressClassName: traefik`. Both hosts can
-  share port 80. The middleware annotation for protected paths is
-  `traefik.ingress.kubernetes.io/router.middlewares: traefik-identity@kubernetescrd`.
+  share port 80. With [safeNaming](https://doc.traefik.io/traefik/v3.8/reference/install-configuration/providers/kubernetes/kubernetes-crd/#safenaming),
+  an underscore separates the namespace from the middleware name. For protected
+  paths use `traefik.ingress.kubernetes.io/router.middlewares: traefik_identity@kubernetescrd`.
 - In production, use separate IngressRoutes. Public routes use
   `entryPoints: [https]` and `tls: {}` as in [Identity](../../../clusters/prod-eu-do/identity/api/ingressroute.yaml).
   Internal routes match `gateway.traefik.svc` on `entryPoints: [http]` without TLS.

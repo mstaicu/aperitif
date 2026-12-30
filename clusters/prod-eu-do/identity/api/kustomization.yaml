@@ -9,7 +9,8 @@ resources:
   - database-secret.sops.yaml
 
 images:
-  - name: ghcr.io/mstaicu/identity-api
+  - name: identity-api
+    newName: ghcr.io/mstaicu/aperitif/identity-api
     digest: ""
 
 configMapGenerator:

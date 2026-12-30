@@ -1,5 +1,15 @@
 # Development and release
 
+## Publish Identity contracts
+
+Update `info.version` in [the catalog](../contracts/asyncapi.yaml) and
+`version` in [the package manifest](../contracts/package.json) together.
+When the manifest changes on `master`, the [publisher](../../../.github/workflows/identity-contracts-publish.yaml)
+attaches the package archive to the GitHub release `identity-contracts/v<version>`.
+Each consumer chooses when to update its pinned release.
+
+## Release criteria
+
 **Proposed.** Use these cases to evaluate changes to Identity's development loop and release process.
 
 | When | Acceptance criterion |

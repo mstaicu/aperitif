@@ -9,7 +9,7 @@ build:
     push: false
 
   artifacts:
-    - image: ghcr.io/mstaicu/outbox-relay
+    - image: outbox-relay
       context: .
       docker:
         dockerfile: Dockerfile

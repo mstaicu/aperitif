@@ -8,7 +8,8 @@ resources:
   - ingressroute.yaml
 
 images:
-  - name: ghcr.io/mstaicu/identity-web
+  - name: identity-web
+    newName: ghcr.io/mstaicu/aperitif/identity-web
     digest: ""
 
 configMapGenerator:

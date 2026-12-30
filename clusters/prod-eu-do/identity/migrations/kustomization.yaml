@@ -8,7 +8,8 @@ resources:
   - database-secret.sops.yaml
 
 images:
-  - name: ghcr.io/mstaicu/identity-migrations
+  - name: identity-migrations
+    newName: ghcr.io/mstaicu/aperitif/identity-migrations
     digest: ""
 
 patches:

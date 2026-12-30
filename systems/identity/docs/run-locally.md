@@ -56,28 +56,51 @@ To check the pages with Playwright, run `npm run test:e2e` from
 `systems/identity/web`. For a different browser origin set
 `PLAYWRIGHT_BASE_URL` to match it.
 
-## Event delivery
+## Concurrent installations
 
-Start these workloads when a scenario needs published messages. The API can
-commit outbox rows while the relay is stopped.
+Use a separate checkout, named kind cluster and kubeconfig for each installation.
+Keep the same namespaces. For a second installation, create the cluster once
+and export its kubeconfig in every terminal that runs its commands.
 
 ```sh
+export KUBECONFIG="$HOME/.kube/identity-review"
+kind create cluster --name identity-review --kubeconfig "$KUBECONFIG"
+kubectl config current-context
+```
+
+Keep the first installation on `tma.localhost`. Ports alone do not isolate
+cookies or passkeys. In the second checkout, set these values before starting
+Skaffold.
+
+| Local overlay | `WEB_ORIGIN` in `kustomization.yaml` | Host in `ingress.yaml` |
+| --- | --- | --- |
+| [Web](../web/kustomize/overlays/local/) | `http://review.localhost:8081` | `review.localhost` |
+| [API](../api/kustomize/overlays/local/) | `http://review.localhost:8081` | `api.review.localhost` |
+
+Install Traefik and start Identity in the second cluster. Forward its HTTP
+entry point with `kubectl -n traefik port-forward deployment/traefik 8081:80`.
+Open [the second signup page](http://review.localhost:8081/identity/signup).
+
+## Event delivery
+
+The API can commit outbox rows while the relay is stopped. For event delivery
+on kind, build and load the `outbox-relay:dev` image selected by the
+[local relay overlay](../outbox-relay/kustomize/overlays/local/kustomization.yaml).
+Replace `identity-dev` with the target cluster's name even when `KUBECONFIG` is set.
+
+```sh
+docker build --target prod -t outbox-relay:dev systems/platform/outbox-relay
+kind load docker-image outbox-relay:dev --name identity-dev
+
 kubectl apply -k systems/platform/nats/kustomize/overlays/local
 kubectl rollout status -n nats statefulset/nats
 kubectl apply -k systems/identity/outbox-relay/kustomize/overlays/local
 kubectl rollout status -n identity deployment/outbox-relay
 ```
 
-To try a locally built relay on kind, build a fresh tag and load it into the
-named cluster. Select that tag in the
-[relay overlay](../outbox-relay/kustomize/overlays/local/kustomization.yaml)
-before applying it. The deployment uses `IfNotPresent`.
-
-```sh
-docker build --target prod -t ghcr.io/mstaicu/outbox-relay:dev-001 \
-  systems/platform/outbox-relay
-kind load docker-image ghcr.io/mstaicu/outbox-relay:dev-001 --name identity-dev
-```
+After a code change, repeat the build and load commands, then run
+`kubectl -n identity rollout restart deployment/outbox-relay`. Reapplying
+the same tag leaves the running pods unchanged.
 
 Stop only the relay with this command.
 
