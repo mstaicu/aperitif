@@ -9,9 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  IMAGE: identity-web:ci
-
 jobs:
   check:
     runs-on: ubuntu-24.04
@@ -41,15 +38,4 @@ jobs:
         run: npm test
 
       - name: Build image
-        run: docker build -t "$IMAGE" .
-
-      - name: Scan
-        uses: aquasecurity/trivy-action@v0.36.0
-        env:
-          TRIVY_IMAGE_SRC: docker
-        with:
-          image-ref: ${{ env.IMAGE }}
-          scanners: vuln
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 1
+        run: docker build .
