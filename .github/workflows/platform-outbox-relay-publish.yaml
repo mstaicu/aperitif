@@ -1,6 +1,7 @@
 name: Platform outbox relay image
 
 on:
+  workflow_dispatch:
   push:
     branches: [master]
     paths:
