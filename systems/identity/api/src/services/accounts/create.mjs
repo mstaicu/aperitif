@@ -1,5 +1,5 @@
-import accountCreatedSchema from "@mstaicu/identity-contracts/schemas/identity.account.created.v1.schema.json" with { type: "json" };
-import membershipSnapshotSchema from "@mstaicu/identity-contracts/schemas/identity.membership.snapshot.v1.schema.json" with { type: "json" };
+import accountCreatedSchema from "@mstaicu/identity-contracts/schemas/identity.event.account.created.v1.schema.json" with { type: "json" };
+import membershipSnapshotSchema from "@mstaicu/identity-contracts/schemas/identity.snapshot.membership.v1.schema.json" with { type: "json" };
 import { context, propagation } from "@opentelemetry/api";
 import { Ajv } from "ajv";
 import formats from "ajv-formats";
@@ -53,7 +53,7 @@ export async function createAccount(pool, { name, tokenHash }) {
       `
         INSERT INTO account_memberships (account_id, principal_id)
         VALUES ($1, $2)
-        RETURNING id, created_at, version
+        RETURNING id, version
       `,
       [account.id, session.principal_id],
     );
@@ -73,7 +73,7 @@ export async function createAccount(pool, { name, tokenHash }) {
       source: "/domains/identity",
       specversion: "1.0",
       time: account.created_at.toISOString(),
-      type: "identity.account.created.v1",
+      type: "identity.event.account.created.v1",
     };
     if (!validateAccountCreated(accountCreated)) {
       throw new Error("INVALID_ACCOUNT_CREATED_EVENT");
@@ -83,7 +83,6 @@ export async function createAccount(pool, { name, tokenHash }) {
     const membershipSnapshot = {
       data: {
         account_id: account.id,
-        created_at: membership.created_at.toISOString(),
         id: membership.id,
         principal_id: session.principal_id,
         roles,
@@ -92,7 +91,7 @@ export async function createAccount(pool, { name, tokenHash }) {
       id: randomUUID(),
       source: "/domains/identity",
       specversion: "1.0",
-      type: "identity.membership.snapshot.v1",
+      type: "identity.snapshot.membership.v1",
     };
     if (!validateMembershipSnapshot(membershipSnapshot)) {
       throw new Error("INVALID_MEMBERSHIP_SNAPSHOT_EVENT");
@@ -110,12 +109,12 @@ export async function createAccount(pool, { name, tokenHash }) {
       `,
       [
         accountCreated.id,
-        "identity.event.account.created.v1",
+        accountCreated.type,
         accountCreated,
         headers,
 
         membershipSnapshot.id,
-        "identity.snapshot.membership.v1",
+        membershipSnapshot.type,
         membershipSnapshot,
       ],
     );
